@@ -302,7 +302,7 @@ class Simulator {
     // Apenas pets personalizados com imagem gerada por IA usam <img> dedicado.
     const useImage = !!(especie.custom && especie.imagem && !especie.imagemFalhou);
     if (emojiEl) {
-      const keep = Array.from(emojiEl.classList).filter(c => c.startsWith('acao-') || c.startsWith('mood-') || c === 'andando' || c === 'pulando' || c === 'trocando-sala' || c === 'com-sprite');
+      const keep = Array.from(emojiEl.classList).filter(c => c.startsWith('acao-') || c.startsWith('mood-') || c === 'andando' || c === 'pulando' || c === 'trocando-sala' || c === 'com-sprite' || c === 'moving' || c === 'bounce');
       if (useImage) {
         if (svgWrap) svgWrap.style.display = 'none';
         const spr = emojiEl.querySelector('#petSprite'); if (spr) spr.style.display = 'none';
@@ -445,11 +445,11 @@ class Simulator {
           const hh = lang === 'en' ? (hours === 1 ? '1 hour' : `${hours} hours`) : lang === 'es-ES' ? (hours === 1 ? '1 hora' : `${hours} horas`) : lang === 'fil' ? (hours === 1 ? '1 oras' : `${hours} oras`) : `${hours} h`;
           txt = hh;
         } else {
-          txt = (typeof I18N !== 'undefined' && I18N.lang) ? I18N('sim.age.short') : '0 min';
+          txt = (typeof t === 'function') ? t('sim.age.short') : '0 min';
         }
       } else {
         // Fallback for saves without nascimento: show old counter as approximate
-        txt = (typeof I18N !== 'undefined' && I18N.lang) ? I18N('sim.age.approximate') : '约龄';
+        txt = (typeof t === 'function') ? t('sim.age.approximate') : '~';
       }
       idadeEl.textContent = txt;
     }

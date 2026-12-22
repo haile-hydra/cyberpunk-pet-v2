@@ -604,12 +604,16 @@
 
 /* ---- Pet sprite animations (movimento permitido) ---- */
 /* Classe 'moving' é adicionada pelo JS quando settings.motion permitir */
-.pet-emoji-wrap.moving { animation: petBreathe 2.8s ease-in-out infinite, petFloat 3.2s ease-in-out infinite; }
-@keyframes petBreathe { 0%,100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.03) translateY(-8px); } }
-@keyframes petFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.pet-emoji-wrap.moving { animation: petIdle 3s ease-in-out infinite; }
+@keyframes petIdle {
+  0%,100% { transform: translateY(0) scale(1) rotate(0deg); }
+  25% { transform: translateY(-6px) scale(1.02) rotate(-0.6deg); }
+  50% { transform: translateY(-8px) scale(1.03) rotate(0deg); }
+  75% { transform: translateY(-5px) scale(1.015) rotate(0.6deg); }
+}
 
-/* Squash-and-stretch bounce on pet click/tap */
-.pet-emoji-wrap.bounce { animation: petBounce 0.55s cubic-bezier(.34,.02,.64,1) forwards; }
+/* Squash-and-stretch bounce on pet click/tap (vence .moving) */
+.pet-emoji-wrap.bounce { animation: petBounce 0.55s cubic-bezier(.34,.02,.64,1) forwards !important; }
 @keyframes petBounce { 0% { transform: scale(1) translateY(0); } 40% { transform: scale(1.08) translateY(-8px); } 50% { transform: scale(0.92) translateY(-3px); } 60% { transform: scale(1.02) translateY(0); } 100% { transform: scale(1) translateY(0); } }
 
 /* Sleep pose - slow, almost stopped (mood-dormindo + tema calmo) */
@@ -620,6 +624,8 @@
 .pet-emoji-wrap .zzz-float { animation: zzzFloat 2.4s ease-in-out infinite; }
 @keyframes zzzFloat { 0%,100% { transform: translate(0,0) scale(1); opacity: 0.9; } 50% { transform: translate(2px,-3px) scale(1.05); opacity: 1; } }
 
-/* ---- Reduzir movimento já tratado por .reduce-motion no :root ---- */
-/* Quando o usuário tem prefers-reduced-motion ou modo simples/calmo ativo,
-   a animação é desligada via CSS já existente no :root (animation:none)!important ) */
+/* Desliga movimento apenas com reduce-motion ou preferência do sistema (calm-theme é visual, não mata idle) */
+html.reduce-motion .pet-emoji-wrap.moving { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pet-emoji-wrap.moving { animation: none !important; }
+}

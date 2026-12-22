@@ -794,6 +794,7 @@ const app = {
     this.sim = window.sim;
     // Update topbar pet avatar
     try { const img = document.getElementById('topbarPetImg'); if (img && window.sim && window.sim.pet) { const esp = window.sim.pet.especie; const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê'; img.src = `assets/images/pets/${esp}/${fase.toLowerCase()}-neutro.webp`; } } catch(e) {}
+    this.syncPetMotionClass();
   },
 
   /* ---------- Simulador (botões e chat do pet) ---------- */
@@ -1925,7 +1926,18 @@ const app = {
     this.updateBrainBadge();
     this._syncTtsToggle();
     if (typeof PetMotion !== 'undefined' && PetMotion.refresh) { try { PetMotion.refresh(); } catch (e) {} }
+    this.syncPetMotionClass();
     if (window.sim && typeof window.sim.render === 'function') window.sim.render();
+  },
+
+  syncPetMotionClass() {
+    const wrap = document.getElementById('petEmoji');
+    if (!wrap) return;
+    const s = this.game && this.game.settings ? this.game.settings : {};
+    const prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const allowMotion = s.motion !== false && !prefersReduced && !document.documentElement.classList.contains('reduce-motion');
+    wrap.classList.toggle('moving', allowMotion);
+    if (!allowMotion) wrap.classList.remove('bounce');
   },
 
   exportSave() {
