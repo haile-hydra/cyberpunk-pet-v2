@@ -56,8 +56,18 @@ class GameState {
     this.achievements = Array.isArray(d.achievements) ? d.achievements : [];
     this.settings = {
       sound: true, tts: false, volume: 0.5, motion: true, contrast: false, mic: false,
+      simpleMode: true, fontScale: 125, calmTheme: true,
       ...(d.settings || {})
     };
+    // Sanitiza definições antigas/importadas
+    this.settings.simpleMode = this.settings.simpleMode !== false;
+    this.settings.calmTheme = this.settings.calmTheme !== false;
+    this.settings.motion = this.settings.motion !== false;
+    this.settings.contrast = !!this.settings.contrast;
+    this.settings.sound = this.settings.sound !== false;
+    this.settings.tts = !!this.settings.tts;
+    if (![100, 125, 150].includes(Number(this.settings.fontScale))) this.settings.fontScale = 125;
+    this.settings.fontScale = Number(this.settings.fontScale);
     this.daily = (d.daily && typeof d.daily === 'object') ? d.daily : null;
     this._listeners = [];
     this.ensureDaily();
@@ -104,10 +114,12 @@ class GameState {
   checkStreak() {
     const tk = todayKey();
     if (this.streak.lastDay === tk) return;
+    const simple = this.settings.simpleMode !== false;
     if (this.streak.lastDay === yesterdayKey()) {
       this.streak.count = (this.streak.count||0) + 1;
     } else if (this.streak.lastDay) {
-      this.streak.count = 1;
+      // Modo simples: sequência não punitiva — falhar um dia não zera o progresso.
+      this.streak.count = simple ? Math.max(1, this.streak.count || 1) : 1;
     } else {
       this.streak.count = 1;
     }

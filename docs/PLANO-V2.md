@@ -4,6 +4,13 @@
 > palco novo, cards de espécie e saves isolados (`cp2:`). O que segue é o próximo
 > bloco de trabalho combinado com o usuário.
 
+## Atualização 2026-12-22 — integração Verbena
+- Pacotes integrados: identidade visual, layout acessível/modo simples + preparação Google Play (docs/produto), sprites completos 4 espécies × 4 fases × 6 emoções.
+- Modo simples ON por padrão (inclusive saves antigos sem setting), tema calmo, fonte 125%, 5 ações principais, Saciedade na UI, sem morte do pet, streak não punitiva, chat por botões/mind local/TTS.
+- Modo completo preserva chat livre/BYOK/editor Arduino/assistente IA.
+- Segurança preservada: CSP meta idêntica à base `66c3777`, `js/llm.js` intocado, sem segredos, SW same-origin com `response.ok`.
+- Relatório file-by-file: `docs/RELATORIO-INTEGRACAO-VERBENA.md`.
+
 ## Objetivo
 Redesenhar a tela do quarto (simulador) antes de acrescentar novos recursos,
 seguindo estas prioridades:
@@ -54,5 +61,5 @@ seguindo estas prioridades:
 - v2 paralela em `https://haile-hydra.github.io/cyberpunk-pet-v2/`
   (repo `cyberpunk-pet-v2`, branch `main`).
 - Saves da v2 prefixados com `cp2:`; service worker só limpa caches `cyberpunk-pet-v2-*`.
-- Atualizar o site da v2: `git push preview v2:main` (remote `preview`).
+- Atualizar o site da v2: `git push preview HEAD:main` (remote `preview`).
 - Promover a v2 para principal só quando o usuário decidir.

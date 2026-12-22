@@ -29,7 +29,7 @@ const PetMotion = {
     this.wrap = wrap;
     this.svg = svg || null;
     this.stage = wrap.closest('.pet-stage');
-    this.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.reduced = !this._motionAllowed();
     this.x = 0;
     this.targetX = 0;
     this.dir = 1;
@@ -39,6 +39,37 @@ const PetMotion = {
     this.nextThink = this.now() + 900;
     if (!this.reduced) this.start();
     this.bindResize();
+  },
+
+  _motionAllowed() {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const root = document.documentElement;
+    if (root && (root.classList.contains('reduce-motion') || root.classList.contains('simple-mode'))) return false;
+    const gs = window.gameState;
+    if (gs && gs.settings && (gs.settings.motion === false || gs.settings.simpleMode !== false)) return false;
+    return true;
+  },
+
+  refresh() {
+    const reduced = !this._motionAllowed();
+    if (reduced === this.reduced) return;
+    this.reduced = reduced;
+    if (reduced) {
+      this.stop();
+      this._class('andando', false);
+      this._class('pulando', false);
+      this._class('trocando-sala', false);
+      this.state = 'idle';
+      this.action = null;
+      this.x = 0;
+      this.targetX = 0;
+      this.dir = 1;
+      this.apply();
+    } else {
+      this.nextThink = this.now() + 900;
+      this.start();
+    }
   },
 
   now() {
@@ -277,6 +308,7 @@ const PetView = {
       sujo: null,
       cansado: 'dormindo',
       faminto: 'fome',
+      fome: 'fome',
       dormindo: 'dormindo',
       morto: null,
       neutro: 'neutro',
@@ -305,12 +337,20 @@ const PetView = {
 
   preloadSpecies(especieId) {
     const esp = especieId || this.state.especie || 'tamagotchi';
-    if (this._preloaded[esp]) return;
-    this._preloaded[esp] = true;
-    const fases = ['bebe','jovem','adulto','lendario'];
-    const emos = ['neutro','feliz','triste','dormindo','fome','bravo','apaixonado'];
+    const faseAtual = this._phaseFile(this.state.phase);
+    const proxima = { bebe: 'jovem', jovem: 'adulto', adulto: 'lendario', lendario: 'lendario' }[faseAtual] || 'jovem';
+    const chave = esp + ':' + faseAtual + ':' + proxima;
+    if (!this._preloaded) this._preloaded = {};
+    if (this._preloaded[chave]) return;
+    this._preloaded[chave] = true;
+    const emos = ['feliz','triste','dormindo','fome','bravo','apaixonado'];
     const urls = [];
-    fases.forEach(f => { urls.push(`assets/images/pets/${esp}/${f}.webp`); emos.forEach(e => urls.push(`assets/images/pets/${esp}/${f}-${e}.webp`)); });
+    const fases = faseAtual === proxima ? [faseAtual] : [faseAtual, proxima];
+    fases.forEach(f => {
+      urls.push(`assets/images/pets/${esp}/${f}.webp`);
+      emos.forEach(e => urls.push(`assets/images/pets/${esp}/${f}-${e}.webp`));
+      if (f === 'bebe') urls.push(`assets/images/pets/${esp}/bebe-neutro.webp`);
+    });
     urls.forEach(u => { const im = new Image(); im.decoding='async'; im.src = u; });
   },
 
@@ -349,9 +389,11 @@ const PetView = {
   _spriteAlt() {
     const esp = (typeof getEspecie === 'function') ? getEspecie(this.state.especie) : null;
     const nome = esp ? esp.nome : this.state.especie;
-    const fase = this.state.phase || 'Bebê';
     const emo = this.state.sleeping ? 'dormindo' : (this.state.emotion || 'neutro');
-    return `${nome} ${fase} ${emo}`;
+    const map = { entediado: 'triste', carinho: 'apaixonado' };
+    const key = 'sim.mood.' + (map[emo] || emo);
+    const mood = (typeof t === 'function') ? t(key) : emo;
+    return mood && mood !== key ? `${nome} — ${mood}` : nome;
   },
 
   _applySpriteMode(on) {
@@ -873,6 +915,7 @@ const PetView = {
     if (this.state.emotion === emotion && this._emotionApplied) { this._syncSprite(); return; }
     this.state.emotion = emotion;
     this._emotionApplied = true;
+    if (this.wrap) this.wrap.dataset.emotion = emotion;
     if (!this.mouth || !this.svg) { this._syncSprite(); return; }
     const M = this.mouth, bL = this.browL, bR = this.browR;
     const cheeks = this.cheeks, tears = this.tears, zzz = this.zzz;
@@ -1009,6 +1052,7 @@ const PetView = {
 
   setPhase(phase) {
     this.state.phase = phase;
+    if (this.wrap) this.wrap.dataset.phase = phase || 'Bebê';
     if (!this.svg) return;
     const scale = { 'Bebê': 0.84, 'Criança': 0.91, 'Jovem': 1, 'Adulto': 1.06, 'Lendário': 1.12, 'Lembrança': 1 }[phase] || 1;
     const root = this.root.querySelector('[data-part="root"]');
@@ -1022,6 +1066,7 @@ const PetView = {
     const especieId = state.especieId || 'tamagotchi';
     const prevEsp = this.state.especie;
     this.state.sleeping = !!state.sleeping;
+    if (this.wrap) this.wrap.dataset.especie = especieId;
     if (prevEsp !== especieId || !this.svg.style.getPropertyValue('--pet-color')) this.setSpecies(especieId);
     const em = state.sleeping ? 'dormindo' : (state.emotion || 'neutro');
     this.setEmotion(em);
@@ -1057,4 +1102,3 @@ const PetView = {
 
 window.PetView = PetView;
 window.PetMotion = PetMotion;
-// rebuild test

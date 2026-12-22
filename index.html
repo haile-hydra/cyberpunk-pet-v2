@@ -9,14 +9,25 @@
        qualquer porta). Literais IPv6 não são suportados como host-source pela CSP. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.pollinations.ai; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Cyberpunk Pet</title>
+  <meta name="description" content="Cyberpunk Pet: cuide, brinque e converse com o seu bichinho virtual cyberpunk.">
+  <meta property="og:title" content="Cyberpunk Pet">
+  <meta property="og:description" content="Cuide, brinque e converse com o seu bichinho virtual cyberpunk.">
+  <meta property="og:image" content="https://haile-hydra.github.io/cyberpunk-pet-v2/assets/images/logo-pet.webp">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://haile-hydra.github.io/cyberpunk-pet-v2/assets/images/logo-pet.webp">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/cyberpunk.css">
   <link rel="stylesheet" href="css/pet.css">
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/acessivel.css">
   <meta name="theme-color" content="#050510">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
+  <a class="skip-link" href="#stage" data-i18n="skip.toContent">Pular para o conteúdo</a>
   <canvas id="matrix" aria-hidden="true"></canvas>
   <div class="grid" aria-hidden="true"></div>
   <div class="scanlines" aria-hidden="true"></div>
@@ -25,22 +36,28 @@
   <div class="app" id="app">
     <!-- TOP BAR -->
     <header class="topbar">
-      <button type="button" class="icon-btn" id="btnMenu" aria-label="Menu" title="Menu">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      <button type="button" class="icon-btn topbar-logo-btn" id="btnMenu" aria-label="Mais opções" data-i18n-aria="nav.more" title="Mais">
+        <img src="assets/images/logo-pet.webp" alt="" width="40" height="40">
       </button>
       <div class="topbar-pet">
         <div class="topbar-name-row">
           <span id="petNome" class="pet-nome">Cyber</span>
           <span id="petEspecie" class="pet-especie">Tamagotchi</span>
-          <span class="pet-level-pill"><span data-i18n="sim.level">Nível</span> <span id="petNivel">1</span> <small id="petFase" class="pet-fase">Bebê</small></span>
         </div>
-        <div class="topbar-age" id="petIdade">0.0 dias</div>
+        <div class="topbar-sub">
+          <span class="pet-level-pill"><span data-i18n="sim.level">Nível</span> <span id="petNivel">1</span> · <small id="petFase" class="pet-fase">Bebê</small></span>
+          <span class="topbar-age" id="petIdade">0.0 dias</span>
+        </div>
       </div>
       <div class="topbar-right">
-        <div class="hud-pill" title="Coins">🪙 <span id="hudCoins">0</span></div>
-        <div class="hud-pill hud-pill-fire" title="Streak">🔥 <span id="hudStreak">0</span></div>
-        <button type="button" class="icon-btn" id="btnOpenSettings" aria-label="Configurações" title="Configurações">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L19.1 13c.1-.3.1-.7.1-1z"/></svg>
+        <div class="hud-pill hud-coins" title="Moedas do jogo">
+          <span aria-hidden="true">🪙</span> <span id="hudCoins">0</span><span class="sr-only" data-i18n="hud.gameCoins">moedas do jogo</span>
+        </div>
+        <div class="hud-pill hud-pill-fire" id="hudStreakWrap" title="Sequência de dias">
+          <span aria-hidden="true">🔥</span> <span id="hudStreak">0</span>
+        </div>
+        <button type="button" class="icon-btn" id="btnOpenSettings" aria-label="Configurações" data-i18n-aria="hud.settingsTitle" title="Configurações">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L19.1 13c.1-.3.1-.7.1-1z"/></svg>
         </button>
       </div>
     </header>
@@ -51,14 +68,16 @@
     </div>
 
     <!-- MAIN STAGE -->
-    <main class="stage" id="stage">
+    <main class="stage" id="stage" tabindex="-1">
       <section id="simulador" class="section active stage-section">
-        <div class="room-indicator">
-          <button type="button" class="room-dot active" data-room="quarto" aria-label="Quarto"><span class="dot-icon">🛏️</span><span class="dot-label" data-i18n="room.bedroom">Quarto</span></button>
-          <button type="button" class="room-dot" data-room="cozinha" aria-label="Cozinha"><span class="dot-icon">🍽️</span><span class="dot-label" data-i18n="room.kitchen">Cozinha</span></button>
-          <button type="button" class="room-dot" data-room="banheiro" aria-label="Banheiro"><span class="dot-icon">🚿</span><span class="dot-label" data-i18n="room.bathroom">Banheiro</span></button>
-          <button type="button" class="room-dot" data-room="play" aria-label="Play"><span class="dot-icon">🕹️</span><span class="dot-label" data-i18n="room.play">Play</span></button>
+        <div class="room-indicator" role="group" aria-label="Cômodos" data-i18n-aria="room.group">
+          <button type="button" class="room-dot active" data-room="quarto" aria-label="Quarto" aria-pressed="true" data-i18n-aria="room.bedroom"><span class="dot-icon" aria-hidden="true">🛏️</span><span class="dot-label" data-i18n="room.bedroom">Quarto</span></button>
+          <button type="button" class="room-dot" data-room="cozinha" aria-label="Cozinha" aria-pressed="false" data-i18n-aria="room.kitchen"><span class="dot-icon" aria-hidden="true">🍽️</span><span class="dot-label" data-i18n="room.kitchen">Cozinha</span></button>
+          <button type="button" class="room-dot" data-room="banheiro" aria-label="Banheiro" aria-pressed="false" data-i18n-aria="room.bathroom"><span class="dot-icon" aria-hidden="true">🚿</span><span class="dot-label" data-i18n="room.bathroom">Banheiro</span></button>
+          <button type="button" class="room-dot" data-room="play" aria-label="Play" aria-pressed="false" data-i18n-aria="room.play"><span class="dot-icon" aria-hidden="true">🕹️</span><span class="dot-label" data-i18n="room.play">Play</span></button>
         </div>
+
+        <p class="state-phrase" id="statePhrase" aria-live="polite"></p>
 
         <div class="pet-stage" id="petScreen" data-room="quarto">
           <div class="pet-scene" id="petScene" aria-hidden="true">
@@ -74,7 +93,7 @@
           <div class="pet-speech" id="petSpeech" aria-live="polite"></div>
           <span id="petAcaoLabel" class="pet-acao-label" aria-live="polite"></span>
           <span id="stageMoodText" class="pet-acao-label" aria-live="polite"></span>
-          <div id="petEmoji" class="pet-emoji pet-emoji-wrap mood-neutro">
+          <div id="petEmoji" class="pet-emoji pet-emoji-wrap mood-neutro" role="button" tabindex="0" aria-label="Fazer mimo no pet" data-i18n-aria="sim.petTapAria">
             <div class="pet-svg-wrap" id="petSvgWrap"></div>
             <img id="petCustomImg" class="pet-emoji-img" alt="pet" style="display:none" />
             <div class="pet-fx" aria-hidden="true">
@@ -92,46 +111,62 @@
           </div>
           <span id="petReacoes" class="pet-reacoes" aria-hidden="true"></span>
           <span id="petHumor" class="pet-humor" data-i18n="sim.log.init">[Sistema] Pet inicializado.</span>
+          <span class="pet-tap-hint" id="petTapHint" data-i18n="sim.tapHint">Toque no pet para mimo</span>
         </div>
 
-        <div class="pet-stats">
-          <div class="stat"><span class="stat-label" data-i18n="sim.hunger">Fome</span><span class="stat-value" id="statFome">50</span><div class="stat-bar"><div class="stat-fill" id="barFome" style="width:50%"></div></div></div>
-          <div class="stat"><span class="stat-label" data-i18n="sim.happiness">Felicidade</span><span class="stat-value" id="statFelicidade">60</span><div class="stat-bar"><div class="stat-fill" id="barFelicidade" style="width:60%"></div></div></div>
-          <div class="stat"><span class="stat-label" data-i18n="sim.energy">Energia</span><span class="stat-value" id="statEnergia">60</span><div class="stat-bar"><div class="stat-fill" id="barEnergia" style="width:60%"></div></div></div>
-          <div class="stat"><span class="stat-label" data-i18n="sim.health">Saúde</span><span class="stat-value" id="statSaude">100</span><div class="stat-bar"><div class="stat-fill" id="barSaude" style="width:100%"></div></div></div>
-          <div class="stat"><span class="stat-label" data-i18n="sim.hygiene">Higiene</span><span class="stat-value" id="statHigiene">60</span><div class="stat-bar"><div class="stat-fill" id="barHigiene" style="width:60%"></div></div></div>
-          <div class="stat"><span class="stat-label" data-i18n="sim.bond">Vínculo</span><span class="stat-value" id="statVinculo">10</span><div class="stat-bar"><div class="stat-fill" id="barVinculo" style="width:10%"></div></div></div>
-        </div>
-        <div class="pet-xp">
-          <div style="display:flex;justify-content:space-between;font-size:0.7rem;margin-bottom:4px;">
-            <span style="color:#ff00ff">XP</span><span id="petXpText">0/100</span>
+        <div class="urgent-needs" id="urgentNeeds" aria-label="Necessidades urgentes" data-i18n-aria="sim.needsAria"></div>
+
+        <!-- hidden compat hooks: full stats + XP live in Status -->
+        <div class="sr-only" aria-hidden="true">
+          <div class="pet-stats">
+            <div class="stat"><span class="stat-label" data-i18n="sim.hunger">Fome</span><span class="stat-value" id="statFome">50</span><div class="stat-bar"><div class="stat-fill" id="barFome" style="width:50%"></div></div></div>
+            <div class="stat"><span class="stat-label" data-i18n="sim.happiness">Felicidade</span><span class="stat-value" id="statFelicidade">60</span><div class="stat-bar"><div class="stat-fill" id="barFelicidade" style="width:60%"></div></div></div>
+            <div class="stat"><span class="stat-label" data-i18n="sim.energy">Energia</span><span class="stat-value" id="statEnergia">60</span><div class="stat-bar"><div class="stat-fill" id="barEnergia" style="width:60%"></div></div></div>
+            <div class="stat"><span class="stat-label" data-i18n="sim.health">Saúde</span><span class="stat-value" id="statSaude">100</span><div class="stat-bar"><div class="stat-fill" id="barSaude" style="width:100%"></div></div></div>
+            <div class="stat"><span class="stat-label" data-i18n="sim.hygiene">Higiene</span><span class="stat-value" id="statHigiene">60</span><div class="stat-bar"><div class="stat-fill" id="barHigiene" style="width:60%"></div></div></div>
+            <div class="stat"><span class="stat-label" data-i18n="sim.bond">Vínculo</span><span class="stat-value" id="statVinculo">10</span><div class="stat-bar"><div class="stat-fill" id="barVinculo" style="width:10%"></div></div></div>
           </div>
-          <div class="stat-bar"><div class="stat-fill" id="xpBar" style="width:0%;background:#ff00ff"></div></div>
+          <div class="pet-xp">
+            <div><span>XP</span><span id="petXpText">0/100</span></div>
+            <div class="stat-bar"><div class="stat-fill" id="xpBar" style="width:0%"></div></div>
+          </div>
+          <button type="button" id="btnOpenStatusQuick">Status</button>
+          <button type="button" id="btnOpenBag">Bolsa</button>
         </div>
 
-        <div class="dock" id="actionDock">
-          <button type="button" class="dock-btn" data-acao="comer" data-room-target="cozinha" title="Alimentar"><span class="dock-icon">🍔</span><span class="dock-label" data-i18n="sim.action.feed">Comer</span></button>
-          <button type="button" class="dock-btn" data-acao="brincar" data-room-target="play" title="Brincar"><span class="dock-icon">🎮</span><span class="dock-label" data-i18n="sim.action.play">Brincar</span></button>
-          <button type="button" class="dock-btn" data-acao="dormir" data-room-target="quarto" title="Dormir"><span class="dock-icon">😴</span><span class="dock-label" data-i18n="sim.action.sleep">Dormir</span></button>
-          <button type="button" class="dock-btn" data-acao="limpar" data-room-target="banheiro" title="Limpar"><span class="dock-icon">🫧</span><span class="dock-label" data-i18n="sim.action.clean">Limpar</span></button>
-          <button type="button" class="dock-btn" data-acao="carinho" title="Carinho"><span class="dock-icon">💗</span><span class="dock-label" data-i18n="sim.action.pet">Mimo</span></button>
-          <button type="button" class="dock-btn dock-btn-small" data-acao="remedio" data-room-target="banheiro" title="Remédio"><span class="dock-icon">💊</span><span class="dock-label" data-i18n="sim.action.meds">Remédio</span></button>
-          <button type="button" class="dock-btn" id="btnOpenChat" title="Conversar"><span class="dock-icon">💬</span><span class="dock-label" data-i18n="chat.open">Falar</span></button>
+        <div class="dock" id="actionDock" role="group" aria-label="Ações" data-i18n-aria="sim.actionsAria">
+          <button type="button" class="dock-btn" data-acao="comer" data-room-target="cozinha" title="Alimentar" data-i18n-title="sim.action.feed" aria-label="Alimentar" data-i18n-aria="sim.action.feed">
+            <img class="dock-icon" src="assets/images/icons/alimentar.webp" alt="" width="30" height="30" aria-hidden="true">
+            <span class="dock-label" data-i18n="sim.action.feedShort">Alimentar</span>
+          </button>
+          <button type="button" class="dock-btn" data-acao="brincar" data-room-target="play" title="Brincar" data-i18n-title="sim.action.play" aria-label="Brincar" data-i18n-aria="sim.action.play">
+            <img class="dock-icon" src="assets/images/icons/brincar.webp" alt="" width="30" height="30" aria-hidden="true">
+            <span class="dock-label" data-i18n="sim.action.playShort">Brincar</span>
+          </button>
+          <button type="button" class="dock-btn" data-acao="dormir" data-room-target="quarto" title="Dormir" data-i18n-title="sim.action.sleep" aria-label="Dormir" data-i18n-aria="sim.action.sleep">
+            <img class="dock-icon" src="assets/images/icons/dormir.webp" alt="" width="30" height="30" aria-hidden="true">
+            <span class="dock-label" data-i18n="sim.action.sleepShort">Dormir</span>
+          </button>
+          <button type="button" class="dock-btn" data-acao="limpar" data-room-target="banheiro" title="Banho" data-i18n-title="sim.action.clean" aria-label="Banho" data-i18n-aria="sim.action.clean">
+            <img class="dock-icon" src="assets/images/icons/banho.webp" alt="" width="30" height="30" aria-hidden="true">
+            <span class="dock-label" data-i18n="sim.action.cleanShort">Banho</span>
+          </button>
+          <button type="button" class="dock-btn" id="btnOpenChat" title="Conversar" data-i18n-title="chat.open" aria-label="Conversar com o pet" data-i18n-aria="chat.openAria">
+            <img class="dock-icon" src="assets/images/icons/conversar.webp" alt="" width="30" height="30" aria-hidden="true">
+            <span class="dock-label" data-i18n="chat.open">Conversar</span>
+          </button>
         </div>
-
-        <div class="dock-secondary">
-          <button type="button" class="pill-btn subtle" id="btnOpenStatusQuick"><span data-i18n="menu.status">Status</span></button>
-          <button type="button" class="pill-btn subtle" id="btnOpenQuests"><span data-i18n="hud.quests">Missões</span> <span class="badge" id="questBadge" hidden>0</span></button>
-          <button type="button" class="pill-btn subtle" id="btnOpenBag"><span data-i18n="hud.bag">Bolsa</span></button>
-          <button type="button" class="pill-btn subtle" id="btnOpenShop"><span data-i18n="hud.shop">Loja</span></button>
-        </div>
+        <button type="button" class="dock-context" id="btnRemedio" data-acao="remedio" data-room-target="banheiro" hidden>
+          <span class="dock-context-icon" aria-hidden="true">💊</span>
+          <span data-i18n="sim.action.meds">Remédio</span>
+        </button>
       </section>
 
-      <!-- HOME / SPECIES (menu) -->
+      <!-- HOME / SPECIES -->
       <section id="home" class="section page-section">
         <div class="page-head">
-          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar">‹</button>
-          <h2 data-i18n="home.speciesTitle">Espécies disponíveis</h2>
+          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar" data-i18n-aria="common.back" title="Voltar" data-i18n-title="common.back">‹</button>
+          <h2 data-i18n="home.speciesTitle">Escolha seu pet</h2>
         </div>
         <div class="page-body">
           <p class="desc" data-i18n="home.chooseHint">Escolha um bichinho ou crie o seu. Depois volte ao palco.</p>
@@ -162,7 +197,7 @@
               <div class="custom-pet-preview">
                 <div class="custom-pet-frame" id="customPetFrame">
                   <span class="custom-pet-placeholder" id="customPetPlaceholder" data-i18n="custom.preview">A prévia do seu pet aparece aqui</span>
-                  <img id="customPetImg" alt="Prévia do pet personalizado" hidden>
+                  <img id="customPetImg" alt="Prévia do pet personalizado" data-i18n-alt="custom.previewAlt" hidden>
                   <div class="custom-pet-loading" id="customPetLoading" hidden><div class="spinner"></div><span data-i18n="custom.loading">GERANDO...</span></div>
                 </div>
                 <div class="custom-pet-actions" id="customPetActions" hidden>
@@ -176,17 +211,17 @@
         </div>
       </section>
 
-      <!-- CÓDIGO (menu) -->
-      <section id="codigo" class="section page-section">
+      <!-- CÓDIGO (modo completo) -->
+      <section id="codigo" class="section page-section complete-only">
         <div class="page-head">
-          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar">‹</button>
-          <h2 data-i18n="code.title">Editor de código</h2>
+          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar" data-i18n-aria="common.back" title="Voltar" data-i18n-title="common.back">‹</button>
+          <h2 data-i18n="code.title">Editor de código // Programe seu pet</h2>
         </div>
         <div class="page-body">
           <p class="desc" data-i18n="code.desc">Escreva Arduino/C++. O upload valida a sintaxe básica e envia o novo comportamento ao chaveiro virtual.</p>
           <div class="code-area">
             <div class="code-panel">
-              <textarea class="code-input" id="codeInput" spellcheck="false">#include &lt;Adafruit_SSD1306.h&gt;
+              <textarea class="code-input" id="codeInput" spellcheck="false" aria-label="Código Arduino/C++">#include &lt;Adafruit_SSD1306.h&gt;
 #include &lt;Wire.h&gt;
 
 Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);
@@ -240,14 +275,15 @@ void loop() {
         </div>
       </section>
 
-      <!-- ASSISTENTE IA (menu) -->
-      <section id="ia" class="section page-section">
+      <!-- AJUDA / ASSISTENTE IA (modo completo) -->
+      <section id="ia" class="section page-section complete-only">
         <div class="page-head">
-          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar">‹</button>
-          <h2 data-i18n="ai.title2">Assistente</h2>
+          <button type="button" class="icon-btn back-btn" data-show="simulador" aria-label="Voltar" data-i18n-aria="common.back" title="Voltar" data-i18n-title="common.back">‹</button>
+          <h2 data-i18n="ai.titleHelp">Ajuda</h2>
         </div>
         <div class="page-body">
-          <p class="desc" data-i18n="ai.desc2">Pergunte sobre programação, hardware ou o pet. O companheiro do pet também usa IA no chat.</p>
+          <p class="desc" data-i18n="ai.descHelp">Tire dúvidas sobre código, hardware e o jogo. Para conversar com o seu pet, use o botão Conversar no palco.</p>
+          <p class="chat-disclaimer" data-i18n="ai.disclaimer">A IA pode enganar-se. Verifique informações importantes e reporte respostas inadequadas.</p>
           <div class="ai-chat">
             <div class="chat-messages" id="chatMessages" aria-live="polite">
               <div class="chat-msg ai"><strong>IA:</strong> <span data-i18n="ai.welcome">Olá! Posso ajudar com código, hardware e dicas do seu pet. 🐾</span></div>
@@ -263,42 +299,67 @@ void loop() {
               <button type="button" class="btn green" id="btnEnviarChatIA" data-i18n="ai.send">Enviar</button>
             </div>
           </div>
-          <div style="margin-top:15px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <div class="page-actions">
             <button type="button" class="btn magenta" id="btnGerarCodigo" data-i18n="ai.genCode">Gerar código com IA</button>
             <button type="button" class="btn" id="btnLimparChat" data-i18n="ai.clear">Limpar chat</button>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- FIXED BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Navegação principal" data-i18n-aria="nav.main">
+      <button type="button" class="bottom-nav-btn active" data-show="simulador" id="nav-pet" aria-label="Pet" data-i18n-aria="nav.pet" aria-current="page">
+        <span class="bn-icon" aria-hidden="true">🐾</span><span data-i18n="nav.pet">Pet</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="btnOpenShop" aria-label="Loja" data-i18n-aria="nav.shop">
+        <img class="bn-img" src="assets/images/icons/loja.webp" alt="" width="26" height="26" aria-hidden="true"><span data-i18n="nav.shop">Loja</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="btnOpenQuests" aria-label="Missões" data-i18n-aria="nav.quests">
+        <img class="bn-img" src="assets/images/icons/missoes.webp" alt="" width="26" height="26" aria-hidden="true"><span data-i18n="nav.quests">Missões</span>
+        <span class="badge" id="questBadge" hidden>0</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="btnOpenGames" aria-label="Jogos" data-i18n-aria="nav.games">
+        <img class="bn-img" src="assets/images/icons/jogos.webp" alt="" width="26" height="26" aria-hidden="true"><span data-i18n="nav.games">Jogos</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="btnOpenMore" aria-label="Mais" data-i18n-aria="nav.more">
+        <span class="bn-icon" aria-hidden="true">☰</span><span data-i18n="nav.more">Mais</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- MENU DRAWER -->
+  <!-- MORE DRAWER -->
   <div class="drawer-overlay" id="menuOverlay" hidden>
-    <nav class="drawer" aria-label="Menu">
+    <nav class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
       <div class="drawer-head">
-        <span class="drawer-title">CYBERPUNK PET</span>
-        <button type="button" class="icon-btn" id="btnCloseMenu" aria-label="Fechar">✕</button>
+        <img class="drawer-logo" src="assets/images/logo-pet.webp" alt="" width="44" height="44">
+        <span class="drawer-title" id="drawerTitle">Cyberpunk Pet</span>
+        <button type="button" class="icon-btn drawer-close" id="btnCloseMenu" aria-label="Fechar" data-i18n-aria="common.close">
+          <span aria-hidden="true">✕</span> <span class="btn-word" data-i18n="common.close">Fechar</span>
+        </button>
       </div>
       <div class="drawer-body">
-        <button type="button" class="drawer-item" data-show="home" data-close-menu><span class="di">🧬</span> <span data-i18n="menu.species">Espécies / Criar pet</span></button>
-        <button type="button" class="drawer-item" data-show="codigo" data-close-menu><span class="di">⌨️</span> <span data-i18n="menu.code">Editor de código</span></button>
-        <button type="button" class="drawer-item" data-show="ia" data-close-menu><span class="di">🤖</span> <span data-i18n="menu.assistant">Assistente IA</span></button>
+        <button type="button" class="drawer-item" data-show="home" data-close-menu><span class="di" aria-hidden="true">🧬</span> <span data-i18n="menu.species">Espécies / Criar pet</span></button>
+        <button type="button" class="drawer-item complete-only" data-show="ia" data-close-menu><span class="di" aria-hidden="true">🤖</span> <span data-i18n="menu.help">Ajuda (IA)</span></button>
+        <button type="button" class="drawer-item complete-only" data-show="codigo" data-close-menu><span class="di" aria-hidden="true">⌨️</span> <span data-i18n="menu.code">Editor de código</span></button>
         <div class="drawer-sep"></div>
-        <button type="button" class="drawer-item" id="menuOpenShop"><span class="di">🛒</span> <span data-i18n="hud.shop">Loja</span></button>
-        <button type="button" class="drawer-item" id="menuOpenBag"><span class="di">🎒</span> <span data-i18n="hud.bag">Bolsa</span></button>
-        <button type="button" class="drawer-item" id="menuOpenGames"><span class="di">🎮</span> <span data-i18n="hud.games">Mini-games</span></button>
-        <button type="button" class="drawer-item" id="menuOpenQuests"><span class="di">📋</span> <span data-i18n="hud.quests">Missões</span></button>
-        <button type="button" class="drawer-item" id="menuOpenStatus"><span class="di">📊</span> <span data-i18n="menu.status">Status detalhado</span></button>
-        <button type="button" class="drawer-item" id="menuOpenSettings"><span class="di">⚙️</span> <span data-i18n="hud.settingsTitle">Configurações</span></button>
+        <button type="button" class="drawer-item" id="menuOpenBag"><span class="di" aria-hidden="true">🎒</span> <span data-i18n="hud.bag">Bolsa</span></button>
+        <button type="button" class="drawer-item" id="menuOpenStatus"><span class="di" aria-hidden="true">📊</span> <span data-i18n="menu.status">Status detalhado</span></button>
+        <button type="button" class="drawer-item" id="menuOpenShop"><span class="di" aria-hidden="true">🛒</span> <span data-i18n="hud.shop">Loja</span></button>
+        <button type="button" class="drawer-item" id="menuOpenQuests"><span class="di" aria-hidden="true">📋</span> <span data-i18n="hud.quests">Missões</span></button>
+        <button type="button" class="drawer-item" id="menuOpenGames"><span class="di" aria-hidden="true">🎮</span> <span data-i18n="hud.games">Mini-games</span></button>
+        <button type="button" class="drawer-item menu-action" id="menuRemedio" data-acao="remedio" data-room-target="banheiro"><span class="di" aria-hidden="true">💊</span> <span data-i18n="sim.action.meds">Remédio</span></button>
+        <button type="button" class="drawer-item" id="menuOpenSettings"><span class="di" aria-hidden="true">⚙️</span> <span data-i18n="hud.settingsTitle">Configurações</span></button>
         <div class="drawer-sep"></div>
-        <button type="button" class="drawer-item" id="menuNovoPet"><span class="di">⟳</span> <span data-i18n="sim.newPet">Novo pet</span></button>
+        <button type="button" class="drawer-item" id="menuNovoPet"><span class="di" aria-hidden="true">⟳</span> <span data-i18n="sim.newPet">Novo pet</span></button>
+        <a class="drawer-item" href="privacidade.html" target="_blank" rel="noopener"><span class="di" aria-hidden="true">🔒</span> <span data-i18n="menu.privacy">Privacidade</span></a>
         <div class="drawer-lang">
           <label for="langSelect" data-i18n="menu.lang">Idioma</label>
           <select id="langSelect" class="lang-select" aria-label="Idioma / Language">
-            <option value="pt-BR">PT-BR</option>
-            <option value="es-ES">ES</option>
-            <option value="en">EN</option>
-            <option value="fil">FIL</option>
+            <option value="pt-BR">Português (Brasil)</option>
+            <option value="es-ES">Español</option>
+            <option value="en">English</option>
+            <option value="fil">Filipino</option>
           </select>
         </div>
       </div>
@@ -309,34 +370,51 @@ void loop() {
   <div class="modal-overlay" id="modalOverlay" hidden>
     <div class="modal sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="modal-head"><span id="modalTitle">Modal</span><button type="button" class="modal-close" id="modalClose">✕</button></div>
+      <div class="modal-head"><span id="modalTitle">Modal</span><button type="button" class="modal-close" id="modalClose" aria-label="Fechar" data-i18n-aria="common.close"><span aria-hidden="true">✕</span> <span data-i18n="common.close">Fechar</span></button></div>
       <div class="modal-body" id="modalBody"></div>
     </div>
   </div>
 
-  <!-- CHAT SHEET -->
+  <!-- CHAT SHEET: CONVERSAR COM O PET -->
   <div class="modal-overlay" id="chatOverlay" hidden>
     <div class="modal sheet chat-sheet" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="modal-head">
-        <span id="chatTitle">💬 <span id="chatPetName">Pet</span></span>
+      <div class="modal-head chat-head">
+        <span id="chatTitle">💬 <span data-i18n="chat.title">Conversar com o pet</span>: <span id="chatPetName">Pet</span></span>
         <div class="chat-head-actions">
           <span class="brain-badge" id="brainBadge">local</span>
-          <button type="button" class="modal-close" id="chatClose">✕</button>
+          <button type="button" class="chip tts-toggle" id="chatTtsToggle" aria-pressed="false" data-i18n="chat.tts">Voz</button>
+          <button type="button" class="chip" id="petChatClear" data-i18n="chat.clear">Limpar conversa</button>
+          <button type="button" class="modal-close" id="chatClose" aria-label="Fechar" data-i18n-aria="common.close"><span aria-hidden="true">✕</span> <span data-i18n="common.close">Fechar</span></button>
         </div>
       </div>
       <div class="chat-sheet-body">
+        <p class="chat-disclaimer" data-i18n="chat.disclaimer">O pet pode enganar-se. Reporte respostas inadequadas.</p>
         <div class="pet-chat-messages" id="petChatMessages" aria-live="polite"></div>
-        <div class="pet-chat-sugestoes" id="petChatSugestoes">
+        <div class="pet-chat-sugestoes" id="petChatSugestoes" role="group" aria-label="Sugestões de conversa" data-i18n-aria="chat.suggestionsAria">
           <button type="button" class="chip" data-pet-sugestao="Oi!" data-i18n="sim.chat.suggestion.hi">Oi!</button>
           <button type="button" class="chip" data-pet-sugestao="Como você está?" data-i18n="sim.chat.suggestion.how">Como está?</button>
-          <button type="button" class="chip" data-pet-sugestao="Vamos brincar?" data-i18n="sim.chat.suggestion.play">Brincar</button>
-          <button type="button" class="chip" data-pet-sugestao="Você está com fome?" data-i18n="sim.chat.suggestion.hungry">Com fome?</button>
-          <button type="button" class="chip" data-pet-sugestao="Me conte uma piada" data-i18n="sim.chat.suggestion.joke">Piada</button>
+          <button type="button" class="chip" data-pet-sugestao="Vamos brincar?" data-i18n="sim.chat.suggestion.play">Vamos brincar?</button>
+          <button type="button" class="chip" data-pet-sugestao="Você está com fome?" data-i18n="sim.chat.suggestion.hungry">Está com fome?</button>
+          <button type="button" class="chip" data-pet-sugestao="Me conte uma piada" data-i18n="sim.chat.suggestion.joke">Conte uma piada</button>
         </div>
-        <div class="pet-chat-input-area">
+        <div class="pet-chat-input-area" id="petChatInputArea">
           <input type="text" id="petChatInput" class="pet-chat-input" placeholder="Diga algo para seu pet..." data-i18n-placeholder="sim.chat.placeholder" autocomplete="off" maxlength="500">
           <button type="button" id="petChatEnviar" class="btn green pet-chat-btn" data-i18n="sim.chat.send">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DIALOG -->
+  <div class="modal-overlay confirm-overlay" id="confirmOverlay" hidden>
+    <div class="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="modal-head"><span id="confirmTitle">Confirmar</span></div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn confirm-cancel" id="confirmCancel" data-i18n="common.cancel">Cancelar</button>
+          <button type="button" class="btn magenta confirm-ok" id="confirmOk" data-i18n="common.confirm">Confirmar</button>
         </div>
       </div>
     </div>

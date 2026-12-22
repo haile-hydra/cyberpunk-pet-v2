@@ -6,6 +6,17 @@ function limitar(valor, min = 0, max = 100) {
   return Math.max(min, Math.min(max, valor));
 }
 
+/* Modo simples (por omissão): o pet nunca morre e a saúde nunca chega a 0.
+   O modo completo permite o comportamento original de morte por negligência. */
+function modoSimplesAtivo() {
+  try {
+    if (typeof window !== 'undefined' && window.gameState && window.gameState.settings) {
+      return window.gameState.settings.simpleMode !== false;
+    }
+  } catch (e) {}
+  return true;
+}
+
 function formatarDuracao(segundos) {
   const s = Math.max(0, Math.round(segundos));
   const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
@@ -205,6 +216,7 @@ class Pet {
      equivalente a 600 chamadas de decair(1). */
   decair(segundos = 1, envelhecer = true, permitirMorte = true) {
     if (!this.vivo || segundos <= 0) return;
+    const mortePermitida = !!permitirMorte && !modoSimplesAtivo();
     const t = this.tracos;
     if (envelhecer) this.idade += 0.01 * segundos;
 
@@ -231,8 +243,8 @@ class Pet {
       }
 
       if (this.saude <= 0) {
-        if (!permitirMorte) {
-          // Offline o pet nunca morre: fica no limite e precisa de cuidados ao voltar.
+        if (!mortePermitida) {
+          // Offline e no modo simples o pet nunca morre: fica no limite e precisa de cuidados.
           this.saude = 5;
           return;
         }
@@ -433,6 +445,12 @@ class Pet {
     if (Number.isFinite(obj.xp) && obj.xp >= 0) pet.xp = obj.xp;
     pet.vivo = obj.vivo !== false && pet.saude > 0;
     pet.causaMorte = typeof obj.causaMorte === 'string' ? obj.causaMorte : null;
+    // No modo simples, um save antigo com o pet morto é reavivado com carinho.
+    if (!pet.vivo && modoSimplesAtivo()) {
+      pet.vivo = true;
+      pet.saude = Math.max(10, pet.saude || 10);
+      pet.causaMorte = null;
+    }
     if (obj.acoes && typeof obj.acoes === 'object') {
       Object.keys(pet.acoes).forEach(k => {
         if (Number.isFinite(obj.acoes[k]) && obj.acoes[k] >= 0) pet.acoes[k] = Math.floor(obj.acoes[k]);

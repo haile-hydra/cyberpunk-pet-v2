@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Privacidade — Cyberpunk Pet</title>
+  <meta name="theme-color" content="#050510">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #070a16; color: #f2f4ff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.6; }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; color: #00e5ff; }
+    h2 { font-size: 1.15rem; margin: 28px 0 6px; color: #ff8fd0; }
+    h3 { font-size: 1rem; margin: 18px 0 4px; color: #fff; }
+    p, li { color: #dbe3f7; }
+    ul { padding-left: 1.2em; }
+    a { color: #00e5ff; }
+    .top { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px; margin-bottom: 16px; border-radius: 12px; border: 1px solid rgba(0,229,255,.45); background: rgba(0,229,255,.08); color: #9ff4ff; text-decoration: none; font-weight: 700; }
+    .lead { color: #9aa3c7; }
+    section[lang] { border-top: 1px solid rgba(255,255,255,.1); margin-top: 26px; padding-top: 10px; }
+    .updated { font-size: 0.85rem; color: #9aa3c7; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="top" href="index.html">← Cyberpunk Pet</a>
+
+  <section lang="pt-BR">
+    <h1>Privacidade — Cyberpunk Pet</h1>
+    <p class="updated">Atualizado em 22 de dezembro de 2026.</p>
+    <p class="lead">O Cyberpunk Pet é um jogo de bichinho virtual que funciona no seu navegador. O progresso fica guardado localmente no seu dispositivo.</p>
+    <h2>Dados guardados no seu dispositivo</h2>
+    <ul>
+      <li>Progresso do jogo, pet, moedas do jogo, missões, preferências e pets personalizados ficam no armazenamento local do navegador (localStorage). Não são enviados para servidores nossos.</li>
+      <li>Pode exportar o progresso para um ficheiro JSON e importá-lo de volta. O ficheiro fica consigo.</li>
+      <li>Pode apagar tudo em Configurações → Avançado → Resetar progresso (ou limpando os dados do site no navegador).</li>
+    </ul>
+    <h2>Chave de IA (BYOK) e conversas</h2>
+    <ul>
+      <li>O modo completo permite ligar um provedor de IA com a sua própria chave (BYOK). A chave é guardada apenas no seu navegador (localStorage, sessionStorage ou memória, à sua escolha) e nunca entra na exportação do save.</li>
+      <li>Quando usa a IA, o texto da conversa e o resumo do estado do pet são enviados diretamente ao provedor escolhido por si, através de HTTPS. Não passam por servidores nossos.</li>
+      <li>No modo simples, o pet usa apenas a mente local e botões de conversa prontos; não há envio de texto para serviços externos.</li>
+      <li>Respostas reportadas ficam escondidas e guardadas localmente (até 50 registos) para revisão; não são enviadas automaticamente.</li>
+    </ul>
+    <h2>Geração de imagens (pets personalizados)</h2>
+    <ul>
+      <li>O modo completo permite gerar imagens de pets personalizados com a Pollinations (image.pollinations.ai) ou com a sua própria chave Gemini/Nano Banana. Só é pedido o seu consentimento antes do primeiro uso, e pode revogá-lo nas Configurações.</li>
+      <li>A descrição que escreve e a imagem gerada são enviados para esse serviço externo apenas quando pede uma geração.</li>
+      <li>Consulte as políticas dos serviços externos escolhidos por si; não controlamos esses serviços.</li>
+    </ul>
+    <h2>Publicidade, compras e idade</h2>
+    <ul>
+      <li>Não há anúncios, rastreamento, analytics nem compras reais. As moedas são do jogo e não têm valor monetário.</li>
+      <li>O jogo destina-se a maiores de 13 anos ou a crianças com supervisão de um adulto. No modo simples não há chat livre nem ligação a serviços externos.</li>
+      <li>Não recolhemos dados pessoais de crianças de forma consciente.</li>
+    </ul>
+    <h2>Contacto</h2>
+    <p>Dúvidas ou pedidos sobre privacidade: abra um pedido em <a href="https://github.com/haile-hydra/cyberpunk-pet-v2/issues" rel="noopener">github.com/haile-hydra/cyberpunk-pet-v2/issues</a>.</p>
+  </section>
+
+  <section lang="en">
+    <h1>Privacy — Cyberpunk Pet</h1>
+    <p class="updated">Updated on 22 December 2026.</p>
+    <p class="lead">Cyberpunk Pet is a virtual pet game that runs in your browser. Your progress is stored locally on your device.</p>
+    <h2>Data stored on your device</h2>
+    <ul>
+      <li>Game progress, pet, game coins, quests, preferences and custom pets are kept in your browser's local storage. They are not sent to our servers.</li>
+      <li>You can export your progress to a JSON file and import it back. The file stays with you.</li>
+      <li>You can delete everything in Settings → Advanced → Reset progress (or by clearing site data in your browser).</li>
+    </ul>
+    <h2>AI key (BYOK) and chats</h2>
+    <ul>
+      <li>Complete mode lets you connect an AI provider with your own key (BYOK). The key is stored only in your browser (localStorage, sessionStorage or memory, your choice) and is never included in the save export.</li>
+      <li>When you use AI, your chat text and a summary of the pet's state are sent directly to the provider you chose over HTTPS. They do not pass through our servers.</li>
+      <li>In simple mode, the pet uses only the local mind and preset conversation buttons; no text is sent to external services.</li>
+      <li>Reported answers are hidden and stored locally (up to 50 records) for review; they are not sent automatically.</li>
+    </ul>
+    <h2>Image generation (custom pets)</h2>
+    <ul>
+      <li>Complete mode allows generating custom pet images with Pollinations (image.pollinations.ai) or with your own Gemini/Nano Banana key. Consent is requested before first use and can be revoked in Settings.</li>
+      <li>The description you write and the generated image are sent to that external service only when you request a generation.</li>
+      <li>See the policies of the external services you choose; we do not control them.</li>
+    </ul>
+    <h2>Ads, purchases and age</h2>
+    <ul>
+      <li>There are no ads, tracking, analytics or real purchases. Coins are game coins with no monetary value.</li>
+      <li>The game is intended for ages 13+ or for children supervised by an adult. Simple mode has no free chat and no external services.</li>
+      <li>We do not knowingly collect personal data from children.</li>
+    </ul>
+    <h2>Contact</h2>
+    <p>Privacy questions or requests: open an issue at <a href="https://github.com/haile-hydra/cyberpunk-pet-v2/issues" rel="noopener">github.com/haile-hydra/cyberpunk-pet-v2/issues</a>.</p>
+  </section>
+
+  <section lang="es-ES">
+    <h1>Privacidad — Cyberpunk Pet</h1>
+    <p class="updated">Actualizado el 22 de diciembre de 2026.</p>
+    <p class="lead">Cyberpunk Pet es un juego de mascota virtual que funciona en tu navegador. El progreso se guarda localmente en tu dispositivo.</p>
+    <h2>Datos guardados en tu dispositivo</h2>
+    <ul>
+      <li>El progreso, la mascota, las monedas del juego, las misiones, las preferencias y las mascotas personalizadas se guardan en el almacenamiento local del navegador. No se envían a nuestros servidores.</li>
+      <li>Puedes exportar el progreso a un archivo JSON e importarlo de nuevo. El archivo queda contigo.</li>
+      <li>Puedes borrarlo todo en Configuración → Avanzado → Restablecer progreso (o borrando los datos del sitio en el navegador).</li>
+    </ul>
+    <h2>Clave de IA (BYOK) y conversaciones</h2>
+    <ul>
+      <li>El modo completo permite conectar un proveedor de IA con tu propia clave (BYOK). La clave se guarda solo en tu navegador (localStorage, sessionStorage o memoria, a tu elección) y nunca se incluye en la exportación.</li>
+      <li>Cuando usas la IA, el texto de la conversación y el resumen del estado de la mascota se envían directamente al proveedor elegido por HTTPS. No pasan por nuestros servidores.</li>
+      <li>En el modo simple, la mascota usa solo la mente local y botones de conversación predefinidos; no se envía texto a servicios externos.</li>
+      <li>Las respuestas reportadas se ocultan y se guardan localmente (hasta 50 registros) para revisión; no se envían automáticamente.</li>
+    </ul>
+    <h2>Generación de imágenes (mascotas personalizadas)</h2>
+    <ul>
+      <li>El modo completo permite generar imágenes con Pollinations (image.pollinations.ai) o con tu propia clave de Gemini/Nano Banana. Se pide consentimiento antes del primer uso y puede revocarse en Configuración.</li>
+      <li>La descripción y la imagen generada se envían a ese servicio externo solo cuando solicitas una generación.</li>
+      <li>Consulta las políticas de los servicios externos que elijas; no los controlamos.</li>
+    </ul>
+    <h2>Publicidad, compras y edad</h2>
+    <ul>
+      <li>No hay anuncios, rastreo, analítica ni compras reales. Las monedas son del juego y no tienen valor monetario.</li>
+      <li>El juego está destinado a mayores de 13 años o a niños supervisados por un adulto. El modo simple no tiene chat libre ni servicios externos.</li>
+      <li>No recopilamos conscientemente datos personales de niños.</li>
+    </ul>
+    <h2>Contacto</h2>
+    <p>Dudas o solicitudes de privacidad: abre un issue en <a href="https://github.com/haile-hydra/cyberpunk-pet-v2/issues" rel="noopener">github.com/haile-hydra/cyberpunk-pet-v2/issues</a>.</p>
+  </section>
+
+  <section lang="fil">
+    <h1>Privacy — Cyberpunk Pet</h1>
+    <p class="updated">Na-update noong Disyembre 22, 2026.</p>
+    <p class="lead">Ang Cyberpunk Pet ay isang virtual pet game na tumatakbo sa iyong browser. Ang progress ay nakaimbak nang lokal sa iyong device.</p>
+    <h2>Data na nakaimbak sa iyong device</h2>
+    <ul>
+      <li>Ang progress ng laro, pet, game coins, quests, preferences at custom pets ay nasa local storage ng browser. Hindi ito ipinapadala sa aming mga server.</li>
+      <li>Maaari mong i-export ang progress sa JSON file at i-import muli. Nasa iyo ang file.</li>
+      <li>Maaari mong burahin ang lahat sa Settings → Advanced → Reset progress (o sa pag-clear ng site data sa browser).</li>
+    </ul>
+    <h2>AI key (BYOK) at mga chat</h2>
+    <ul>
+      <li>Sa complete mode, maaari kang mag-connect ng AI provider gamit ang sarili mong key (BYOK). Ang key ay nasa browser mo lamang (localStorage, sessionStorage o memory, ikaw ang pumili) at hindi kasama sa export.</li>
+      <li>Kapag gumamit ka ng AI, ang chat text at buod ng estado ng pet ay direktang ipinapadala sa napili mong provider sa HTTPS. Hindi ito dumadaan sa aming mga server.</li>
+      <li>Sa simple mode, lokal na mind at preset na conversation buttons lamang ang ginagamit ng pet; walang text na ipinapadala sa external services.</li>
+      <li>Ang mga na-report na sagot ay itinatago at nakaimbak nang lokal (hanggang 50 record) para sa review; hindi awtomatikong ipinapadala.</li>
+    </ul>
+    <h2>Pagbuo ng larawan (custom pets)</h2>
+    <ul>
+      <li>Sa complete mode, maaari kang bumuo ng larawan gamit ang Pollinations (image.pollinations.ai) o sa sarili mong Gemini/Nano Banana key. Humihingi ng consent bago ang unang gamit at maaaring bawiin sa Settings.</li>
+      <li>Ang deskripsiyon at nabuong larawan ay ipinapadala sa external service na iyon lamang kapag humiling ka ng generation.</li>
+      <li>Tingnan ang policies ng mga external service na pipiliin mo; hindi namin sila kinokontrol.</li>
+    </ul>
+    <h2>Ads, pagbili at edad</h2>
+    <ul>
+      <li>Walang ads, tracking, analytics o totoong pagbili. Ang coins ay game coins at walang halaga sa pera.</li>
+      <li>Ang laro ay para sa edad 13+ o sa mga bata na may kasamang adult. Walang free chat at external services sa simple mode.</li>
+      <li>Hindi namin sadyang kinokolekta ang personal na data ng mga bata.</li>
+    </ul>
+    <h2>Kontak</h2>
+    <p>Mga tanong o kahilingan tungkol sa privacy: magbukas ng issue sa <a href="https://github.com/haile-hydra/cyberpunk-pet-v2/issues" rel="noopener">github.com/haile-hydra/cyberpunk-pet-v2/issues</a>.</p>
+  </section>
+</main>
+</body>
+</html>

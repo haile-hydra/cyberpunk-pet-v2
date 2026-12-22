@@ -96,6 +96,13 @@ class Simulator {
     this.salvar();
   }
 
+  _isSimpleMode() {
+    try {
+      if (typeof gameState !== 'undefined' && gameState && gameState.settings) return gameState.settings.simpleMode !== false;
+    } catch (e) {}
+    return true;
+  }
+
   iniciarLoop() {
     this.parar();
     if (!this.pet.vivo) return;
@@ -175,11 +182,25 @@ class Simulator {
       return resposta;
     }
 
+    const bloqueado = (typeof ui !== 'undefined' && ui.contemConteudoInadequado) ? ui.contemConteudoInadequado(texto) : false;
+    if (bloqueado) {
+      this.adicionarMensagemChat('user', texto);
+      const blockedMsg = (typeof t === 'function') ? t('chat.blocked') : 'Não posso responder a isso. Vamos falar de cuidados, brincadeiras ou do dia a dia?';
+      const respostaBloqueada = { texto: blockedMsg, icone: '💬', efeitos: [], niveis: 0, _source: 'local' };
+      this.adicionarMensagemChat('pet', blockedMsg);
+      this.falar(blockedMsg, 7000);
+      if (typeof AudioSys !== 'undefined') AudioSys.speak(blockedMsg, this.especieId);
+      this.render();
+      this.salvar();
+      return respostaBloqueada;
+    }
+
     this.mente.registrar('user', texto);
     this.adicionarMensagemChat('user', texto);
 
     let resposta = null;
-    const useLLM = typeof LLM !== 'undefined' && LLM.isConfigured();
+    const simple = this._isSimpleMode();
+    const useLLM = !simple && typeof LLM !== 'undefined' && LLM.isConfigured();
     if (useLLM) {
       this._setTyping(true);
       try {
@@ -195,6 +216,9 @@ class Simulator {
       // local fallback
       resposta = this.mente.responder(texto, this.pet);
       resposta._source = 'local';
+    }
+    if (resposta && typeof ui !== 'undefined' && ui.contemConteudoInadequado && ui.contemConteudoInadequado(resposta.texto)) {
+      resposta = { texto: (typeof t === 'function') ? t('chat.blocked') : 'Não posso responder a isso.', icone: '💬', efeitos: [], niveis: 0, _source: 'local' };
     }
 
     this.mente.registrar('pet', resposta.texto);
@@ -307,11 +331,14 @@ class Simulator {
         }
       }
     }
+    const faseNome = this.pet.getFase ? this.pet.getFase() : 'Bebê';
+    const faseKey = { 'Bebê':'bebe', 'Criança':'jovem', 'Jovem':'jovem', 'Adulto':'adulto', 'Lendário':'lendario', 'Lembrança':'lembranca' }[faseNome] || 'bebe';
     const screen = document.getElementById('petScreen');
     if (screen) {
       screen.classList.toggle('morto', !vivo);
       screen.classList.toggle('sleeping', !!this._dormindoVisual && vivo);
-      screen.dataset.fase = (this.pet.getFase ? this.pet.getFase() : 'Bebê').toLowerCase();
+      screen.classList.toggle('lembranca', !vivo);
+      screen.dataset.fase = faseKey;
       screen.classList.toggle('mood-happy', vivo && this.pet.felicidade > 70 && this.pet.saude > 60);
       screen.classList.toggle('mood-sad', vivo && (this.pet.felicidade < 30 || this.pet.getHumor()==='triste'));
       screen.classList.toggle('mood-critical', vivo && (this.pet.saude < 30 || this.pet.fome > 85));
@@ -321,16 +348,77 @@ class Simulator {
     else if (this._dormindoVisual) mood = 'dormindo';
     else if (typeof this.pet.getExpressao === 'function') mood = this.pet.getExpressao() || 'neutro';
     if (emojiEl) {
-      emojiEl.classList.remove('mood-neutro','mood-feliz','mood-triste','mood-cansado','mood-doente','mood-sujo','mood-dormindo','mood-morto');
+      emojiEl.classList.remove('mood-neutro','mood-feliz','mood-triste','mood-cansado','mood-doente','mood-sujo','mood-dormindo','mood-morto','mood-faminto','mood-entediado');
       emojiEl.classList.add('mood-' + mood);
+      emojiEl.dataset.emotion = mood;
+      emojiEl.dataset.phase = faseKey;
     }
+    const tr = (k, vars) => (typeof t === 'function' ? t(k, vars) : k);
     const moodText = document.getElementById('stageMoodText');
     if (moodText) {
-      if (!vivo || !mood) moodText.textContent = '';
-      else {
-        const map = { feliz:'✨', triste:'... precisa de carinho', doente:'precisa de cuidado', sujo:'quer um banho', cansado:'com sono', neutro:'' };
-        moodText.textContent = map[mood] || '';
+      const moodLabel = (!vivo || !mood || mood === 'neutro') ? '' : tr('sim.mood.' + mood);
+      if (moodText.textContent !== moodLabel) moodText.textContent = moodLabel;
+    }
+
+    // Necessidades urgentes (3) em linguagem simples, com Saciedade (100 = cheio)
+    const needs = [
+      { key: 'satiety', icon: '🍽️', val: 100 - this.pet.fome, action: 'comer', label: tr('sim.satiety'), state: 'hungry' },
+      { key: 'happiness', icon: '🎮', val: this.pet.felicidade, action: 'brincar', label: tr('sim.happiness'), state: 'sad' },
+      { key: 'energy', icon: '😴', val: this.pet.energia, action: 'dormir', label: tr('sim.energy'), state: 'tired' },
+      { key: 'hygiene', icon: '🧼', val: this.pet.higiene, action: 'limpar', label: tr('sim.hygiene'), state: 'dirty' },
+      { key: 'health', icon: '💊', val: this.pet.saude, action: 'remedio', label: tr('sim.health'), state: 'sick' }
+    ];
+    const top = [...needs].sort((a, b) => a.val - b.val).slice(0, 3);
+    const urgentEl = document.getElementById('urgentNeeds');
+    if (urgentEl) {
+      const keys = top.map(n => n.key).join(',');
+      if (urgentEl.dataset.keys !== keys || urgentEl.children.length !== top.length) {
+        urgentEl.dataset.keys = keys;
+        urgentEl.innerHTML = '';
+        top.forEach(n => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'need-chip';
+          b.dataset.needAction = n.action;
+          b.dataset.needKey = n.key;
+          const ic = document.createElement('span'); ic.className = 'need-icon'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = n.icon;
+          const lab = document.createElement('span'); lab.className = 'need-label';
+          const st = document.createElement('span'); st.className = 'need-state';
+          b.append(ic, lab, st);
+          b.addEventListener('click', () => { if (window.sim) window.sim.acao(b.dataset.needAction); });
+          urgentEl.appendChild(b);
+        });
       }
+      top.forEach((n, i) => {
+        const b = urgentEl.children[i];
+        if (!b) return;
+        const val = Math.round(n.val);
+        const state = val < 30 ? 'urgent' : val < 55 ? 'warn' : 'good';
+        const stateLabel = tr('sim.need.' + state);
+        const actionLabel = tr('sim.action.' + ({ comer: 'feed', brincar: 'play', dormir: 'sleep', limpar: 'clean', remedio: 'meds' }[n.action] || 'feed'));
+        b.dataset.needAction = n.action;
+        b.className = 'need-chip need-' + state;
+        b.setAttribute('aria-label', `${n.label}: ${val}% — ${stateLabel}. ${actionLabel}`);
+        b.children[1].textContent = n.label;
+        b.children[2].textContent = `${val}% · ${stateLabel}`;
+      });
+    }
+
+    // Frase de estado principal (uma por estado, sem repetir anúncios)
+    const phraseEl = document.getElementById('statePhrase');
+    if (phraseEl) {
+      let stateKey = 'ok';
+      const lowest = top[0];
+      if (!vivo) stateKey = 'sick';
+      else if (this._dormindoVisual) stateKey = 'sleeping';
+      else if (lowest && lowest.val < 30) stateKey = lowest.state;
+      else if (this.pet.felicidade < 45) stateKey = 'sad';
+      else {
+        const emo = (this.pet.getEmocao ? this.pet.getEmocao() : 'neutro');
+        stateKey = emo === 'feliz' ? 'happy' : (emo === 'triste' || emo === 'entediado') ? 'sad' : 'ok';
+      }
+      const phrase = tr('sim.state.' + stateKey, { name: this.pet.nome });
+      if (phraseEl.textContent !== phrase) phraseEl.textContent = phrase;
     }
 
     const nomeEl = document.getElementById('petNome');
@@ -399,6 +487,7 @@ class Simulator {
     });
 
     this.atualizarHumor();
+    this.atualizarBotoes();
 
     if (!vivo && !this.morteRegistrada) {
       this.tratarMorte();
@@ -526,6 +615,9 @@ class Simulator {
     strong.textContent = (quem === 'user' ? you : this.pet.nome) + ':';
     div.appendChild(strong);
     div.appendChild(document.createTextNode(' ' + texto));
+    if (quem !== 'user' && typeof ui !== 'undefined' && ui.anexarBotaoReportar) {
+      ui.anexarBotaoReportar(div, 'pet', texto);
+    }
     chat.appendChild(div);
     if (rolar) chat.scrollTop = chat.scrollHeight;
   }
@@ -550,14 +642,22 @@ class Simulator {
 
   atualizarBotoes() {
     const vivo = this.pet.vivo;
+    const p = this.pet;
     document.querySelectorAll('.pet-btn, .dock-btn').forEach(b => { b.disabled = !vivo; });
     const input = document.getElementById('petChatInput');
     const btn = document.getElementById('petChatEnviar');
     if (input) input.disabled = !vivo;
     if (btn) btn.disabled = !vivo;
+    const precisaRemedio = vivo && (p.saude < 98 || p.fome > 95 || p.higiene < 10 || p.energia <= 0 || p.felicidade <= 0);
+    ['btnRemedio', 'menuRemedio'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = !precisaRemedio;
+      el.disabled = !vivo;
+      el.classList.toggle('suggested', !!precisaRemedio);
+    });
     // suggestions
     if (vivo) {
-      const p = this.pet;
       const need = {comer: p.fome>60, brincar: p.felicidade<40, dormir: p.energia<35, limpar: p.higiene<40, carinho: p.vinculo<40, remedio: p.saude<45};
       document.querySelectorAll('.dock-btn[data-acao]').forEach(b=> b.classList.toggle('suggested', !!need[b.dataset.acao]));
     }
@@ -565,6 +665,15 @@ class Simulator {
 
   tratarMorte() {
     if (this.morteRegistrada) return;
+    if (this._isSimpleMode()) {
+      // Modo simples: nunca há morte; reaviva com saúde mínima.
+      this.pet.vivo = true;
+      this.pet.saude = Math.max(5, this.pet.saude || 5);
+      this.pet.causaMorte = null;
+      this.morteRegistrada = false;
+      if (!this.ativo) this.iniciarLoop();
+      return;
+    }
     this.morteRegistrada = true;
     this.parar();
     this.atualizarBotoes();
@@ -596,9 +705,17 @@ class Simulator {
     this.aoMudar({ pet: this.pet.toJSON(), mente: this.mente.toJSON() });
   }
 
-  reiniciar() {
-    if (this.pet.vivo && typeof window !== 'undefined' && typeof window.confirm === 'function') {
-      const ok = window.confirm(typeof t==='function'?t('msg.newConfirm'):'Começar um novo pet? O progresso e as conversas atuais serão perdidos.');
+  async reiniciar() {
+    if (this.pet.vivo) {
+      let ok = true;
+      const titulo = typeof t === 'function' ? t('msg.newConfirmTitle') : 'Começar um novo pet?';
+      const msg = typeof t === 'function' ? t('msg.newConfirm') : 'Começar um novo pet? O progresso atual será perdido.';
+      const okLabel = typeof t === 'function' ? t('sim.newPet') : 'Novo pet';
+      if (typeof app !== 'undefined' && app && typeof app.confirmar === 'function') {
+        ok = await app.confirmar(titulo, msg, okLabel);
+      } else if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+        ok = window.confirm(msg);
+      }
       if (!ok) return;
     }
     this.parar();

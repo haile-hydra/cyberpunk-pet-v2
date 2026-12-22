@@ -69,7 +69,6 @@ const app = {
     this.renderHUD();
     this.renderQuests();
     this.applySettings();
-    this.showBetaBadge();
     this.registerSW();
     // Auto-start on the stage
     this.iniciarSimulador(this.especieSelecionada);
@@ -109,8 +108,15 @@ const app = {
     sel.value = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
     sel.addEventListener('change', () => {
       if (typeof setLanguage === 'function') setLanguage(sel.value);
+      this.closeModal();
       this.setupSelecaoEspecie();
       if (window.sim && typeof window.sim.render === 'function') window.sim.render();
+      this.renderQuests();
+      this.renderHUD();
+      this.updateBrainBadge();
+      this._syncTtsToggle();
+      const room = (document.getElementById('petScreen') || {}).dataset ? document.getElementById('petScreen').dataset.room : 'quarto';
+      this.setRoom(room || 'quarto');
       this.atualizarCooldownPet();
     });
   },
@@ -166,28 +172,159 @@ const app = {
     sec.classList.add('active');
     const nav = document.getElementById('nav-' + id);
     if (nav) nav.classList.add('active');
+    document.querySelectorAll('.bottom-nav-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
+    const navPet = document.getElementById('nav-pet');
+    if (navPet) {
+      const isStage = id === 'simulador';
+      navPet.classList.toggle('active', isStage);
+      if (isStage) navPet.setAttribute('aria-current', 'page');
+    }
+    this.closeMenu();
+    this.closeChat();
+    this.closeModal();
     window.scrollTo(0, 0);
     if (id === 'simulador' && window.sim === null) {
       this.iniciarSimulador(this.especieSelecionada);
     }
-    if (id !== 'simulador') this.closeChat();
   },
 
-  openMenu() { const o = document.getElementById('menuOverlay'); if (o) o.hidden = false; },
-  closeMenu() { const o = document.getElementById('menuOverlay'); if (o) o.hidden = true; },
+  isSimpleMode() {
+    return !!(this.game && this.game.settings && this.game.settings.simpleMode !== false);
+  },
+
+  _isOpen(id) {
+    const el = document.getElementById(id);
+    return !!(el && !el.hidden);
+  },
+
+  _syncBodyLock() {
+    const anyOpen = !!document.querySelector('.modal-overlay:not([hidden]), .drawer-overlay:not([hidden])');
+    document.body.classList.toggle('modal-open', anyOpen);
+  },
+
+  _focusables(root) {
+    if (!root) return [];
+    return Array.from(root.querySelectorAll('button:not([disabled]):not([hidden]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+  },
+
+  _trapTab(e, root) {
+    if (e.key !== 'Tab') return;
+    const list = this._focusables(root);
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  },
+
+  confirmar(titulo, mensagem, okLabel) {
+    return new Promise((resolve) => {
+      const overlay = document.getElementById('confirmOverlay');
+      const titleEl = document.getElementById('confirmTitle');
+      const msgEl = document.getElementById('confirmMessage');
+      const okBtn = document.getElementById('confirmOk');
+      const cancelBtn = document.getElementById('confirmCancel');
+      if (!overlay || !titleEl || !msgEl || !okBtn || !cancelBtn) {
+        if (typeof window !== 'undefined' && typeof window.confirm === 'function') resolve(window.confirm(mensagem));
+        else resolve(false);
+        return;
+      }
+      if (this._confirmResolve) { const prev = this._confirmResolve; this._confirmResolve = null; prev(false); }
+      this._confirmReturnFocus = document.activeElement;
+      titleEl.textContent = titulo || (typeof t === 'function' ? t('common.confirm') : 'Confirmar');
+      msgEl.textContent = mensagem || '';
+      okBtn.textContent = okLabel || (typeof t === 'function' ? t('common.confirm') : 'Confirmar');
+      cancelBtn.textContent = (typeof t === 'function' ? t('common.cancel') : 'Cancelar');
+      overlay.hidden = false;
+      this._syncBodyLock();
+      const dialog = overlay.querySelector('.confirm-dialog') || overlay;
+      const done = (val) => {
+        if (this._confirmResolve !== done) return;
+        this._confirmResolve = null;
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        overlay.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey, true);
+        overlay.hidden = true;
+        this._syncBodyLock();
+        const rf = this._confirmReturnFocus;
+        this._confirmReturnFocus = null;
+        if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+        resolve(val);
+      };
+      const onOk = () => done(true);
+      const onCancel = () => done(false);
+      const onBackdrop = (e) => { if (e.target === overlay) done(false); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+        else if (e.key === 'Tab') this._trapTab(e, dialog);
+      };
+      this._confirmResolve = done;
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      overlay.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey, true);
+      setTimeout(() => { try { cancelBtn.focus(); } catch (e) {} }, 30);
+    });
+  },
+
+  openMenu() {
+    const o = document.getElementById('menuOverlay');
+    if (!o || !o.hidden) return;
+    this._menuReturnFocus = document.activeElement;
+    o.hidden = false;
+    this._syncBodyLock();
+    const drawer = o.querySelector('.drawer');
+    const first = drawer ? drawer.querySelector('button, a, select') : null;
+    setTimeout(() => { try { (first || drawer).focus(); } catch (e) {} }, 30);
+  },
+  closeMenu() {
+    const o = document.getElementById('menuOverlay');
+    if (!o || o.hidden) return;
+    o.hidden = true;
+    this._syncBodyLock();
+    const rf = this._menuReturnFocus;
+    this._menuReturnFocus = null;
+    if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+  },
   openChat() {
     const o = document.getElementById('chatOverlay'); if (!o) return;
+    this._chatReturnFocus = document.activeElement;
     o.hidden = false;
+    this._syncBodyLock();
     const name = (window.sim && window.sim.pet && window.sim.pet.nome) ? window.sim.pet.nome : 'Pet';
     const n = document.getElementById('chatPetName'); if (n) n.textContent = name;
     this.updateBrainBadge();
-    setTimeout(()=>{ const i=document.getElementById('petChatInput'); if(i) i.focus(); }, 100);
+    this._syncTtsToggle();
+    const simple = this.isSimpleMode();
+    const inputArea = document.getElementById('petChatInputArea');
+    if (inputArea) inputArea.hidden = simple;
+    setTimeout(() => {
+      const target = simple ? (document.querySelector('#petChatSugestoes .chip') || document.getElementById('chatClose')) : (document.getElementById('petChatInput') || document.getElementById('chatClose'));
+      if (target) { try { target.focus(); } catch (e) {} }
+    }, 100);
   },
-  closeChat() { const o = document.getElementById('chatOverlay'); if (o) o.hidden = true; },
+  closeChat() {
+    const o = document.getElementById('chatOverlay');
+    if (!o || o.hidden) return;
+    o.hidden = true;
+    this._syncBodyLock();
+    const rf = this._chatReturnFocus;
+    this._chatReturnFocus = null;
+    if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+  },
+  _syncTtsToggle() {
+    const btn = document.getElementById('chatTtsToggle');
+    if (!btn) return;
+    const on = !!(this.game && this.game.settings && this.game.settings.tts);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('active', on);
+  },
   updateBrainBadge(source) {
     const badge = document.getElementById('brainBadge');
     if (!badge) return;
-    const st = (typeof LLM !== 'undefined') ? LLM.status() : {mode:'local'};
+    const simple = this.isSimpleMode();
+    const st = (!simple && typeof LLM !== 'undefined') ? LLM.status() : {mode:'local'};
     const ai = st.mode === 'ai';
     let label = ai ? ((typeof t==='function'?t('brain.ai'):'IA') + (source==='local' ? '·fallback' : '')) : (typeof t==='function'?t('brain.local'):'local');
     if (st.reason === 'endpoint_confirmation') {
@@ -215,18 +352,7 @@ const app = {
       const emoji = document.createElement('div');
       emoji.className = 'especie-emoji';
       emoji.style.color = esp.cor;
-      if (esp.custom && esp.imagem) {
-        const img = document.createElement('img');
-        img.className = 'especie-img';
-        img.src = esp.imagem;
-        img.alt = esp.nome;
-        img.loading = 'lazy';
-        img.onerror = () => {
-          img.remove();
-          emoji.textContent = getEmoji(id, 'neutro');
-        };
-        emoji.appendChild(img);
-      } else {
+      const fallbackPreview = () => {
         const previewSvg = (typeof PetView !== 'undefined' && PetView.buildPreview) ? PetView.buildPreview(id) : null;
         if (previewSvg) {
           const preview = document.createElement('div');
@@ -240,6 +366,29 @@ const app = {
           icone.textContent = icones[id] || getEmoji(id, 'neutro');
           emoji.appendChild(icone);
         }
+      };
+      if (esp.custom && esp.imagem) {
+        const img = document.createElement('img');
+        img.className = 'especie-img';
+        img.src = esp.imagem;
+        img.alt = esp.nome;
+        img.loading = 'lazy';
+        img.onerror = () => {
+          img.remove();
+          emoji.textContent = getEmoji(id, 'neutro');
+        };
+        emoji.appendChild(img);
+      } else if (!esp.custom) {
+        const img = document.createElement('img');
+        img.className = 'especie-img';
+        img.src = `assets/images/pets/${id}/bebe-neutro.webp`;
+        img.alt = typeof t==='function' ? t('home.speciesAlt', { name: esp.nome }) : (esp.nome + ' bebê');
+        img.loading = 'lazy';
+        img.width = 120; img.height = 120;
+        img.onerror = () => { img.remove(); fallbackPreview(); };
+        emoji.appendChild(img);
+      } else {
+        fallbackPreview();
       }
 
       const nome = document.createElement('div');
@@ -253,14 +402,12 @@ const app = {
 
       const perso = document.createElement('div');
       perso.className = 'especie-perso';
-      const persoLabel = (typeof I18N!=='undefined' && I18N.lang==='en') ? 'Personality: ' : (typeof I18N!=='undefined' && I18N.lang==='es-ES') ? 'Personalidad: ' : (typeof I18N!=='undefined' && I18N.lang==='fil') ? 'Ugali: ' : 'Personalidade: ';
+      const persoLabel = (typeof t === 'function') ? t('home.persoLabel') : 'Personalidade: ';
       perso.textContent = persoLabel + esp.personalidade;
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn escolher-btn';
-      btn.style.marginTop = '10px';
-      btn.style.fontSize = '0.75rem';
+      btn.className = 'btn escolher-btn' + (selecionado ? ' green' : '');
       btn.textContent = selecionado ? (typeof t==='function'?t('common.selected'):'✔ Selecionado') : (typeof t==='function'?t('common.select',{name:esp.nome}):('Escolher ' + esp.nome));
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -293,10 +440,11 @@ const app = {
     }
   },
 
-  escolherEspecie(id) {
+  async escolherEspecie(id) {
     if (!ESPECIES[id]) return;
     if (id === this.especieSelecionada) {
-      ui.mostrarNotificacao(getEspecie(id).nome + ' já está selecionado.');
+      const nomeAtual = getEspecie(id).nome;
+      ui.mostrarNotificacao(typeof t === 'function' ? t('msg.alreadySelected', { name: nomeAtual }) : (nomeAtual + ' já está selecionado.'));
       if (document.getElementById('simulador').classList.contains('active') && !window.sim) {
         this.iniciarSimulador(id);
       }
@@ -304,7 +452,12 @@ const app = {
     }
     const petAtual = window.sim ? window.sim.pet : (this.dados.pet ? Pet.fromJSON(this.dados.pet) : null);
     if (petAtual && petAtual.vivo) {
-      const ok = window.confirm(`Trocar para ${getEspecie(id).nome} vai começar um novo pet e perder o progresso atual. Continuar?`);
+      const nomeNovo = getEspecie(id).nome;
+      const ok = await this.confirmar(
+        typeof t === 'function' ? t('home.changeTitle') : 'Trocar de pet?',
+        typeof t === 'function' ? t('home.changeConfirm', { name: nomeNovo }) : `Trocar para ${nomeNovo} vai começar um novo pet e perder o progresso atual. Continuar?`,
+        typeof t === 'function' ? t('home.changeOk') : 'Trocar de pet'
+      );
       if (!ok) return;
     }
     if (window.sim) {
@@ -319,7 +472,8 @@ const app = {
     this.dados.salvoEm = null;
     this.persistir();
     this.setupSelecaoEspecie();
-    ui.mostrarNotificacao('Espécie selecionada: ' + getEspecie(id).nome, 'sucesso');
+    const nomeSel = getEspecie(id).nome;
+    ui.mostrarNotificacao(typeof t === 'function' ? t('msg.speciesSelected', { name: nomeSel }) : ('Espécie selecionada: ' + nomeSel), 'sucesso');
     this.show('simulador');
     if (!window.sim || window.sim.especieId !== id) this.iniciarSimulador(id);
   },
@@ -393,15 +547,19 @@ const app = {
       let finalUrl = '';
       // Serviços externos de imagem exigem consentimento na 1.ª vez; o
       // consentimento só é gravado depois de a geração ter sucesso.
-      const pedirConsentimento = (chave, texto) => {
+      const pedirConsentimento = async (chave, texto) => {
         try { if (localStorage.getItem(chave) === '1') return true; } catch (e) {}
-        return window.confirm(texto);
+        return await this.confirmar(
+          typeof t === 'function' ? t('menu.privacy') : 'Privacidade',
+          texto,
+          typeof t === 'function' ? t('common.continue') : 'Continuar'
+        );
       };
       const gravarConsentimento = (chave) => { try { localStorage.setItem(chave, '1'); } catch (e) {} };
       // Prefer Nano Banana (Gemini image generation) when Gemini key is configured
       const canNano = typeof LLM !== 'undefined' && LLM.config && LLM.config.key && (LLM.config.provider === 'gemini');
       if (canNano) {
-        const ok = pedirConsentimento('cp2:gemini-image-consent.v1',
+        const ok = await pedirConsentimento('cp2:gemini-image-consent.v1',
           typeof t==='function'?t('msg.consentGemini'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao Google (Gemini/Nano Banana), usando a tua chave. Não incluas dados pessoais na descrição. Continuar?');
         if (!ok) throw new Error(typeof t==='function'?t('msg.genCancelled'):'Geração cancelada: a descrição não foi enviada.');
         status.textContent = (typeof t==='function'?t('msg.genNano'):'Gerando com Nano Banana (Gemini)...');
@@ -410,7 +568,7 @@ const app = {
       }
       // Fallback to Pollinations (serviço externo: exige consentimento na 1.ª vez)
       if (!blob) {
-        const ok = pedirConsentimento('cp2:pollinations-consent.v1',
+        const ok = await pedirConsentimento('cp2:pollinations-consent.v1',
           typeof t==='function'?t('msg.consentPollinations'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao serviço externo Pollinations (image.pollinations.ai). Não inclua dados pessoais na descrição. Continuar?');
         if (!ok) throw new Error(typeof t==='function'?t('msg.genCancelled'):'Geração cancelada: a descrição não foi enviada.');
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
@@ -586,10 +744,15 @@ const app = {
     if (status) status.textContent = typeof t==='function'?t('msg.createdGallery'):'Pet criado!';
   },
 
-  removerPetCustom(id) {
+  async removerPetCustom(id) {
     const esp = ESPECIES[id];
     if (!esp || !esp.custom) return;
-    if (!window.confirm(typeof t==='function'?t('msg.removeConfirm',{name:esp.nome}):`Remover o pet "${esp.nome}"?`)) return;
+    const ok = await this.confirmar(
+      typeof t === 'function' ? t('home.removeTitle') : 'Remover pet?',
+      typeof t === 'function' ? t('msg.removeConfirm', { name: esp.nome }) : `Remover o pet "${esp.nome}"?`,
+      typeof t === 'function' ? t('home.removeOk') : 'Remover'
+    );
+    if (!ok) return;
 
     if (window.sim && window.sim.especieId === id) {
       window.sim.parar();
@@ -633,7 +796,7 @@ const app = {
 
   /* ---------- Simulador (botões e chat do pet) ---------- */
   setupSimulador() {
-    document.querySelectorAll('.pet-btn[data-acao], .dock-btn[data-acao]').forEach(btn => {
+    document.querySelectorAll('.pet-btn[data-acao], .dock-btn[data-acao], #btnRemedio[data-acao]').forEach(btn => {
       btn.addEventListener('click', () => {
         if (window.sim) window.sim.acao(btn.dataset.acao);
       });
@@ -672,6 +835,7 @@ const app = {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || alvo.isContentEditable) return;
       const sec = document.getElementById('simulador');
       if (!sec || !sec.classList.contains('active')) return;
+      if (document.querySelector('.modal-overlay:not([hidden]), .drawer-overlay:not([hidden])')) return;
       const idx = parseInt(e.key, 10) - 1;
       if (idx >= 0 && idx < acoes.length && window.sim) {
         e.preventDefault();
@@ -921,6 +1085,10 @@ const app = {
     if (!texto) return;
     ui.adicionarMsgChat('user', texto);
     input.value = '';
+    if (ui.contemConteudoInadequado && ui.contemConteudoInadequado(texto)) {
+      ui.adicionarMsgChat('ai', typeof t === 'function' ? t('chat.blocked') : 'Não posso responder a isso.');
+      return;
+    }
     // try LLM (assistente)
     if (typeof LLM !== 'undefined' && LLM.isConfigured()) {
       try {
@@ -1032,9 +1200,10 @@ const app = {
     const byId = (id)=>document.getElementById(id);
     const bind = (id, fn)=>{ const el=byId(id); if(el) el.addEventListener('click', fn); };
 
-    // menu
+    // menu / drawer
     bind('btnMenu', ()=>this.openMenu());
     bind('btnCloseMenu', ()=>this.closeMenu());
+    bind('btnOpenMore', ()=>this.openMenu());
     const menuOverlay = byId('menuOverlay');
     if (menuOverlay) menuOverlay.addEventListener('click', (e)=>{ if(e.target===menuOverlay) this.closeMenu(); });
 
@@ -1043,17 +1212,28 @@ const app = {
       btn.addEventListener('click', ()=> this.setRoom(btn.dataset.room));
     });
 
-    // stage tap = carinho
+    // stage tap = carinho (rato e teclado)
+    const fazerMimo = () => {
+      const hint = byId('petTapHint');
+      if (hint) hint.hidden = true;
+      if (!window.sim || !window.sim.pet || !window.sim.pet.vivo) return;
+      if (typeof PetView !== 'undefined' && PetView.setEmotion) {
+        PetView.setEmotion('apaixonado');
+        setTimeout(()=>{ if(window.sim) window.sim.render(); }, 900);
+      }
+      window.sim.acao('carinho');
+    };
     const screen = byId('petScreen');
     if (screen) {
       screen.addEventListener('click', (e)=>{
         if (e.target.closest('button,input,a,select,textarea,.dock')) return;
-        if (!window.sim || !window.sim.pet || !window.sim.pet.vivo) return;
-        if (typeof PetView !== 'undefined' && PetView.setEmotion) {
-          PetView.setEmotion('apaixonado');
-          setTimeout(()=>{ if(window.sim) window.sim.render(); }, 900);
-        }
-        window.sim.acao('carinho');
+        fazerMimo();
+      });
+    }
+    const petEmoji = byId('petEmoji');
+    if (petEmoji) {
+      petEmoji.addEventListener('keydown', (e)=>{
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fazerMimo(); }
       });
     }
 
@@ -1065,6 +1245,8 @@ const app = {
     bind('btnOpenQuests', ()=>this.openQuests());
     bind('btnOpenChat', ()=>this.openChat());
     bind('btnOpenStatusQuick', ()=>this.openStatus());
+    bind('btnRemedio', ()=>{ if(window.sim) window.sim.acao('remedio'); });
+    bind('menuRemedio', ()=>{ this.closeMenu(); if(window.sim) window.sim.acao('remedio'); });
 
     // menu actions
     bind('menuOpenShop', ()=>{ this.closeMenu(); this.openShop(); });
@@ -1075,6 +1257,35 @@ const app = {
     bind('menuOpenSettings', ()=>{ this.closeMenu(); this.openSettings(); });
     bind('menuNovoPet', ()=>{ this.closeMenu(); if(window.sim && typeof window.sim.reiniciar==='function') window.sim.reiniciar(); });
 
+    // chat sheet tools
+    bind('chatTtsToggle', ()=>{
+      if (!this.game) return;
+      this.game.settings.tts = !this.game.settings.tts;
+      this.applySettings();
+      this.game.save();
+      this._syncTtsToggle();
+    });
+    bind('petChatClear', async ()=>{
+      const sim = window.sim;
+      if (!sim || !sim.mente) return;
+      const ok = await this.confirmar(
+        typeof t === 'function' ? t('chat.clear') : 'Limpar conversa',
+        typeof t === 'function' ? t('chat.clearConfirm') : 'Apagar a conversa com o pet?',
+        typeof t === 'function' ? t('chat.clear') : 'Limpar'
+      );
+      if (!ok) return;
+      sim.mente.historico = [];
+      const chat = byId('petChatMessages');
+      if (chat) chat.textContent = '';
+      if (sim.pet && sim.pet.vivo) {
+        const oi = sim.mente.saudacaoInicial(sim.pet);
+        sim.mente.registrar('pet', oi);
+        sim.adicionarMensagemChat('pet', oi, false);
+      }
+      sim.salvar();
+      ui.mostrarNotificacao(typeof t === 'function' ? t('chat.cleared') : 'Conversa apagada.', 'info');
+    });
+
     // modal
     bind('modalClose', ()=>this.closeModal());
     const overlay = byId('modalOverlay');
@@ -1084,6 +1295,24 @@ const app = {
     bind('chatClose', ()=>this.closeChat());
     const chatOverlay = byId('chatOverlay');
     if (chatOverlay) chatOverlay.addEventListener('click', (e)=>{ if(e.target===chatOverlay) this.closeChat(); });
+
+    // Escape + Tab trap for dialogs/drawer
+    const dialogs = [
+      ['modalOverlay', ()=>this.closeModal()],
+      ['chatOverlay', ()=>this.closeChat()],
+      ['menuOverlay', ()=>this.closeMenu()]
+    ];
+    dialogs.forEach(([id, close])=>{
+      const ov = byId(id);
+      if (!ov) return;
+      ov.addEventListener('keydown', (e)=>{
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+        if (e.key === 'Tab') {
+          const dlg = ov.querySelector('.modal, .drawer') || ov;
+          this._trapTab(e, dlg);
+        }
+      });
+    });
 
     // vitals -> status
     const vitals = byId('vitalsBar');
@@ -1103,7 +1332,11 @@ const app = {
   setRoom(room) {
     const screen = document.getElementById('petScreen');
     if (screen) screen.dataset.room = room;
-    document.querySelectorAll('.room-dot[data-room], .room-btn[data-room]').forEach(b=>b.classList.toggle('active', b.dataset.room===room));
+    document.querySelectorAll('.room-dot[data-room], .room-btn[data-room]').forEach(b=>{
+      const active = b.dataset.room === room;
+      b.classList.toggle('active', active);
+      if (b.classList.contains('room-dot')) b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
     const names = {quarto: (typeof t==='function'?t('room.bedroom'):'Quarto'), cozinha:(typeof t==='function'?t('room.kitchen'):'Cozinha'), banheiro:(typeof t==='function'?t('room.bathroom'):'Banheiro'), play:(typeof t==='function'?t('room.play'):'Play')};
     const el = document.getElementById('sceneName'); if (el) el.textContent = names[room] || room;
     if (typeof PetView !== 'undefined' && PetView.setRoom) PetView.setRoom(room);
@@ -1127,108 +1360,138 @@ const app = {
     if (streak) streak.textContent = String(this.game.streak.count || 0);
   },
 
+  _buildQuestRow(q, onChange) {
+    const tr = (k, vars, fb) => (typeof t === 'function' ? t(k, vars) : fb);
+    const row = document.createElement('div');
+    row.className = 'quest quest-card' + (q.claimed ? ' claimed' : q.done ? ' done' : '');
+    const info = document.createElement('div'); info.className = 'quest-info';
+    const name = document.createElement('div'); name.className = 'quest-name';
+    name.textContent = tr(q.nameKey, null, q.id);
+    const progress = Math.min(q.progress || 0, q.target || 1);
+    const bar = document.createElement('div'); bar.className = 'quest-bar';
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', String(q.target || 1));
+    bar.setAttribute('aria-valuenow', String(progress));
+    const fill = document.createElement('div');
+    fill.style.width = Math.min(100, (progress / (q.target || 1)) * 100) + '%';
+    bar.appendChild(fill);
+    const meta = document.createElement('div'); meta.className = 'quest-meta';
+    const progTxt = tr('quest.progress', { p: progress, t: q.target }, `${progress}/${q.target}`);
+    const rewTxt = tr('quest.reward', { n: q.reward }, `🪙${q.reward}`);
+    meta.textContent = progTxt + ' · ' + rewTxt;
+    info.append(name, bar, meta);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn quest-claim' + (q.done && !q.claimed ? ' green' : '');
+    btn.textContent = q.claimed ? '✓ ' + tr('quest.claimed', null, 'Reclamado')
+      : q.done ? tr('quest.claim', null, 'Reclamar')
+      : tr('quest.locked', null, 'Em andamento');
+    btn.disabled = !q.done || q.claimed;
+    btn.addEventListener('click', () => {
+      const got = this.game.claimQuest(q.id);
+      if (got) {
+        if (typeof AudioSys !== 'undefined') AudioSys.sfx('coin');
+        ui.mostrarNotificacao(`+${got} 🪙`, 'sucesso');
+        this.renderHUD();
+        this.renderQuests();
+        if (typeof onChange === 'function') onChange();
+      }
+    });
+    row.append(info, btn);
+    return row;
+  },
+
   renderQuests() {
     if (!this.game) return;
     this.game.ensureDaily();
     const list = document.getElementById('questList');
     const badge = document.getElementById('questBadge');
     const quests = this.game.daily.quests || [];
-    const claimable = quests.filter(q=>q.done && !q.claimed).length;
+    const claimable = quests.filter(q => q.done && !q.claimed).length;
     if (badge) { badge.textContent = String(claimable); badge.hidden = claimable <= 0; }
     if (!list) return;
     list.innerHTML = '';
-    quests.forEach(q=>{
-      const row = document.createElement('div');
-      row.className = 'quest' + (q.done ? ' done' : '');
-      const info = document.createElement('div'); info.className='quest-info';
-      const name = document.createElement('div'); name.className='quest-name';
-      name.textContent = (typeof t==='function' ? t(q.nameKey) : q.id);
-      const bar = document.createElement('div'); bar.className='quest-bar';
-      const fill = document.createElement('div'); fill.style.width = Math.min(100, (q.progress/q.target)*100)+'%';
-      bar.appendChild(fill);
-      info.append(name, bar);
-      const meta = document.createElement('div'); meta.className='quest-meta'; meta.textContent = `${q.progress}/${q.target} · 🪙${q.reward}`;
-      const btn = document.createElement('button'); btn.className='quest-claim'; btn.type='button';
-      btn.textContent = q.claimed ? '✓' : (q.done ? (typeof t==='function'?t('hud.claim'):'Claim') : '...');
-      btn.disabled = !q.done || q.claimed;
-      btn.addEventListener('click', ()=>{ const got=this.game.claimQuest(q.id); if(got){ if(typeof AudioSys!=='undefined') AudioSys.sfx('coin'); ui.mostrarNotificacao(`+${got} 🪙`, 'sucesso'); this.renderHUD(); this.renderQuests(); } });
-      row.append(info, meta, btn);
-      list.appendChild(row);
-    });
+    quests.forEach(q => list.appendChild(this._buildQuestRow(q)));
   },
 
   openQuests() {
-    const wrap = document.createElement('div');
-    const list = document.createElement('div'); list.className='quest-list'; list.id='questListSheet';
-    wrap.appendChild(list);
-    this.openModal(typeof t==='function'?t('hud.quests'):'Missões diárias', wrap);
-    // render into sheet list
-    const realList = document.getElementById('questList');
-    // temporarily render into sheet
-    const sheetList = list;
     if (!this.game) return;
-    this.game.ensureDaily();
-    const quests = this.game.daily.quests || [];
-    sheetList.innerHTML = '';
-    quests.forEach(q=>{
-      const row = document.createElement('div');
-      row.className = 'quest' + (q.done ? ' done' : '');
-      const info = document.createElement('div'); info.className='quest-info';
-      const name = document.createElement('div'); name.className='quest-name';
-      name.textContent = (typeof t==='function' ? t(q.nameKey) : q.id);
-      const bar = document.createElement('div'); bar.className='quest-bar';
-      const fill = document.createElement('div'); fill.style.width = Math.min(100, (q.progress/q.target)*100)+'%';
-      bar.appendChild(fill);
-      info.append(name, bar);
-      const meta = document.createElement('div'); meta.className='quest-meta'; meta.textContent = `${q.progress}/${q.target} · 🪙${q.reward}`;
-      const btn = document.createElement('button'); btn.className='quest-claim'; btn.type='button';
-      btn.textContent = q.claimed ? '✓' : (q.done ? (typeof t==='function'?t('hud.claim'):'Claim') : '...');
-      btn.disabled = !q.done || q.claimed;
-      btn.addEventListener('click', ()=>{ const got=this.game.claimQuest(q.id); if(got){ if(typeof AudioSys!=='undefined') AudioSys.sfx('coin'); ui.mostrarNotificacao(`+${got} 🪙`, 'sucesso'); this.renderHUD(); this.renderQuests(); this.openQuests(); } });
-      row.append(info, meta, btn);
-      sheetList.appendChild(row);
-    });
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
+    const wrap = document.createElement('div');
+    const head = document.createElement('p'); head.className = 'sheet-desc';
+    head.textContent = tr('quest.today', 'Missões de hoje');
+    const list = document.createElement('div'); list.className = 'quest-list';
+    wrap.append(head, list);
+    const renderSheet = () => {
+      list.innerHTML = '';
+      this.game.ensureDaily();
+      (this.game.daily.quests || []).forEach(q => {
+        list.appendChild(this._buildQuestRow(q, () => { renderSheet(); this.renderHUD(); }));
+      });
+    };
+    renderSheet();
+    this.openModal(tr('hud.quests', 'Missões diárias'), wrap);
   },
 
   openStatus() {
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
     const pet = window.sim && window.sim.pet;
     const wrap = document.createElement('div');
-    if (!pet) { const p=document.createElement('p'); p.style.color='#9ab'; p.textContent='Sem pet ativo.'; wrap.appendChild(p); this.openModal('Status', wrap); return; }
+    if (!pet) {
+      const p = document.createElement('p'); p.className = 'sheet-desc';
+      p.textContent = tr('status.noPet', 'Sem pet ativo.');
+      wrap.appendChild(p);
+      this.openModal(tr('menu.status', 'Status'), wrap);
+      return;
+    }
     const rows = [
-      ['Fome', pet.fome, '#ff9f43', true],
-      ['Felicidade', pet.felicidade, '#ffd700', false],
-      ['Energia', pet.energia, '#00f3ff', false],
-      ['Saúde', pet.saude, '#0aff0a', false],
-      ['Higiene', pet.higiene, '#a78bfa', false],
-      ['Vínculo', pet.vinculo, '#ff00ff', false],
+      [tr('sim.satiety', 'Saciedade'), 100 - pet.fome, '#39ff7a'],
+      [tr('sim.happiness', 'Felicidade'), pet.felicidade, '#ffd700'],
+      [tr('sim.energy', 'Energia'), pet.energia, '#00f3ff'],
+      [tr('sim.health', 'Saúde'), pet.saude, '#39ff7a'],
+      [tr('sim.hygiene', 'Higiene'), pet.higiene, '#a78bfa'],
+      [tr('sim.bond', 'Vínculo'), pet.vinculo, '#ff00ff'],
     ];
-    const grid = document.createElement('div'); grid.className='status-grid';
-    rows.forEach(([label,val,color,invert])=>{
-      const row=document.createElement('div'); row.className='status-row';
-      const l=document.createElement('span'); l.className='label'; l.textContent=label;
-      const bar=document.createElement('div'); bar.className='bar';
-      const fill=document.createElement('div'); fill.style.width=val+'%'; fill.style.background=color; bar.appendChild(fill);
-      const num=document.createElement('span'); num.className='num'; num.textContent=Math.round(val);
-      row.append(l,bar,num); grid.appendChild(row);
+    const grid = document.createElement('div'); grid.className = 'status-grid';
+    rows.forEach(([label, val, color]) => {
+      const row = document.createElement('div'); row.className = 'status-row';
+      const l = document.createElement('span'); l.className = 'label'; l.textContent = label;
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const fill = document.createElement('div'); fill.style.width = Math.max(0, Math.min(100, val)) + '%'; fill.style.background = color; bar.appendChild(fill);
+      const num = document.createElement('span'); num.className = 'num'; num.textContent = Math.round(val);
+      row.append(l, bar, num); grid.appendChild(row);
     });
     wrap.appendChild(grid);
+    const fase = typeof pet.getFase === 'function' ? pet.getFase() : '';
+    const faseMap = { 'Bebê':'phase.baby','Criança':'phase.child','Jovem':'phase.teen','Adulto':'phase.adult','Lendário':'phase.legend','Lembrança':'phase.memory' };
+    const faseTxt = (typeof t === 'function' && faseMap[fase]) ? t(faseMap[fase]) : fase;
+    const emo = typeof pet.getEmocao === 'function' ? pet.getEmocao() : '';
+    const humorTxt = emo ? ((typeof t === 'function' ? t('sim.mood.' + emo) : emo) || emo) : '';
     const kvs = [
-      ['Nível', String(pet.nivel)],
-      ['XP', `${pet.xp}/${pet.xpNecessario}`],
-      ['Fase', (typeof pet.getFase==='function'?pet.getFase():'')],
-      ['Humor', (typeof pet.getHumor==='function'?pet.getHumor():'')],
-      ['Idade', (pet.getIdadeTexto?pet.getIdadeTexto():'')],
+      [tr('status.level', 'Nível'), String(pet.nivel)],
+      [tr('status.xp', 'XP'), `${Math.floor(pet.xp)}/${pet.xpNecessario}`],
+      [tr('status.phase', 'Fase'), faseTxt],
+      [tr('status.mood', 'Humor'), humorTxt],
+      [tr('status.age', 'Idade'), (pet.getIdadeTexto ? pet.getIdadeTexto() : '')],
     ];
-    const box = document.createElement('div'); box.style.marginTop='16px';
-    kvs.forEach(([k,v])=>{ const r=document.createElement('div'); r.className='status-kv'; const ks=document.createElement('span'); ks.textContent=k; const vs=document.createElement('span'); vs.textContent=v; r.append(ks,vs); box.appendChild(r); });
+    const box = document.createElement('div'); box.className = 'status-kvs';
+    kvs.forEach(([k, v]) => {
+      const r = document.createElement('div'); r.className = 'status-kv';
+      const ks = document.createElement('span'); ks.textContent = k;
+      const vs = document.createElement('span'); vs.textContent = v;
+      r.append(ks, vs); box.appendChild(r);
+    });
     wrap.appendChild(box);
-    const actions = document.createElement('div'); actions.className='status-actions';
-    const novo = document.createElement('button'); novo.className='btn'; novo.type='button'; novo.textContent = typeof t==='function'?t('sim.newPet'):'⟳ Novo pet';
-    novo.addEventListener('click', ()=>{ this.closeModal(); if(window.sim) window.sim.reiniciar(); });
-    const trocar = document.createElement('button'); trocar.className='btn'; trocar.type='button'; trocar.textContent = typeof t==='function'?t('sim.back'):'🔙 Trocar espécie';
-    trocar.addEventListener('click', ()=>{ this.closeModal(); this.show('home'); });
+    const actions = document.createElement('div'); actions.className = 'status-actions';
+    const novo = document.createElement('button'); novo.className = 'btn'; novo.type = 'button';
+    novo.textContent = tr('sim.newPet', '⟳ Novo pet');
+    novo.addEventListener('click', () => { this.closeModal(); if (window.sim) window.sim.reiniciar(); });
+    const trocar = document.createElement('button'); trocar.className = 'btn'; trocar.type = 'button';
+    trocar.textContent = tr('sim.back', '🔙 Trocar espécie');
+    trocar.addEventListener('click', () => { this.closeModal(); this.show('home'); });
     actions.append(novo, trocar); wrap.appendChild(actions);
-    this.openModal(typeof t==='function'?t('menu.status'):'Status', wrap);
+    this.openModal(tr('menu.status', 'Status'), wrap);
   },
 
   openModal(title, contentEl) {
@@ -1236,16 +1499,34 @@ const app = {
     const body = document.getElementById('modalBody');
     const tEl = document.getElementById('modalTitle');
     if (!overlay || !body) return;
-    tEl.textContent = title;
+    if (overlay.hidden) {
+      this._modalReturnFocus = document.activeElement;
+      if (typeof MiniGames !== 'undefined') MiniGames.stop();
+    }
+    if (tEl) tEl.textContent = title;
     body.innerHTML = '';
     if (typeof contentEl === 'string') body.textContent = contentEl;
-    else body.appendChild(contentEl);
+    else if (contentEl) body.appendChild(contentEl);
     overlay.hidden = false;
+    this._syncBodyLock();
+    setTimeout(() => {
+      if (overlay.hidden) return;
+      const dlg = overlay.querySelector('.modal') || overlay;
+      const list = this._focusables(dlg);
+      const target = list.find(el => el.id !== 'modalClose') || list[0] || document.getElementById('modalClose');
+      if (target && typeof target.focus === 'function') { try { target.focus(); } catch (e) {} }
+    }, 30);
   },
   closeModal() {
     const overlay = document.getElementById('modalOverlay');
+    const wasOpen = !!(overlay && !overlay.hidden);
     if (overlay) overlay.hidden = true;
-    if (typeof MiniGames!=='undefined') MiniGames.stop();
+    if (typeof MiniGames !== 'undefined') MiniGames.stop();
+    if (!wasOpen) return;
+    this._syncBodyLock();
+    const rf = this._modalReturnFocus;
+    this._modalReturnFocus = null;
+    if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
   },
 
   openShop() {
@@ -1257,6 +1538,10 @@ const app = {
       { key:'cos', label: typeof t==='function'?t('shop.section.cos'):'Cosmetics', kinds:['cosmetic'] },
       { key:'room', label: typeof t==='function'?t('shop.section.room'):'Room', kinds:['room'] }
     ];
+    const tr = (k, vars, fb) => (typeof t === 'function' ? t(k, vars) : fb);
+    const note = document.createElement('p'); note.className = 'sheet-desc';
+    note.textContent = tr('shop.noRealMoney', null, 'Moedas do jogo — sem dinheiro real.');
+    wrap.appendChild(note);
     sections.forEach(sec=>{
       const h = document.createElement('div'); h.className='shop-section-title'; h.textContent=sec.label; wrap.appendChild(h);
       const grid = document.createElement('div'); grid.className='shop-grid';
@@ -1266,6 +1551,7 @@ const app = {
         const name=document.createElement('div'); name.className='shop-name'; name.textContent = typeof t==='function'?t(item.nameKey):item.id;
         const desc=document.createElement('div'); desc.className='shop-desc'; desc.textContent = this.itemDesc(item);
         const price=document.createElement('div'); price.className='shop-price'; price.textContent = `🪙 ${item.price}`;
+        price.setAttribute('aria-label', tr('shop.priceLabel', { n: item.price }, `${item.price} moedas do jogo`));
         const actions=document.createElement('div'); actions.className='shop-actions';
         const buy=document.createElement('button'); buy.className='buy'; buy.type='button';
         const owned = this.game.owned.includes(item.id);
@@ -1289,11 +1575,16 @@ const app = {
   },
 
   itemDesc(item) {
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
     if (item.effects) {
-      const map = {fome:'Hunger', felicidade:'Happy', energia:'Energy', saude:'Health', higiene:'Hygiene', vinculo:'Bond'};
-      return Object.entries(item.effects).map(([k,v])=>`${v>0?'+':''}${v} ${k}`).join(', ');
+      const parts = Object.entries(item.effects).filter(([, v]) => v).map(([k, v]) => {
+        const key = 'shop.effect.' + k + '.' + (v > 0 ? 'pos' : 'neg');
+        const label = (typeof t === 'function') ? t(key) : key;
+        return (label && label !== key) ? label : `${v > 0 ? '+' : ''}${v} ${k}`;
+      });
+      if (parts.length) return parts.join(', ');
     }
-    return typeof t==='function'?t('shop.cosDesc'):'Cosmetic item';
+    return tr('shop.cosDesc', 'Cosmetic item');
   },
 
   openBag() {
@@ -1364,7 +1655,7 @@ const app = {
   launchGame(id) {
     const wrap = document.createElement('div');
     const area = document.createElement('div'); wrap.appendChild(area);
-    const back = document.createElement('button'); back.type='button'; back.textContent = typeof t==='function'?t('mg.back'):'Back'; back.style.cssText='margin-top:10px;background:transparent;color:#aaa;border:1px solid #444;padding:6px 10px;font-family:inherit;cursor:pointer;border-radius:4px';
+    const back = document.createElement('button'); back.type='button'; back.className='btn mg-back'; back.textContent = typeof t==='function'?t('mg.back'):'Back';
     back.addEventListener('click', ()=>this.openGames());
     wrap.appendChild(back);
     this.openModal('Mini-game', wrap);
@@ -1386,189 +1677,251 @@ const app = {
 
   openSettings() {
     if (!this.game) return;
-    const wrap = document.createElement('div'); wrap.className='settings-grid';
+    const wrap = document.createElement('div'); wrap.className = 'settings-grid';
     const s = this.game.settings;
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
+    const title = (txt) => { const d = document.createElement('div'); d.className = 'settings-group-title'; d.textContent = txt; return d; };
 
-    const title = (txt)=>{ const d=document.createElement('div'); d.className='settings-group-title'; d.textContent=txt; return d; };
-    wrap.appendChild(title(typeof t==='function'?t('settings.group.game'):'Jogo'));
+    // ----- Acessibilidade e modo (sempre visível) -----
+    wrap.appendChild(title(tr('settings.group.simple', 'Acessibilidade e modo')));
 
-    const mkToggle = (label, key) => {
-      const row=document.createElement('div'); row.className='setting-row';
-      const lab=document.createElement('label'); const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!s[key];
-      cb.addEventListener('change', ()=>{ s[key]=cb.checked; this.applySettings(); this.game.save(); });
-      lab.append(cb, document.createTextNode(' '+label)); row.appendChild(lab); return row;
-    };
-    wrap.appendChild(mkToggle(typeof t==='function'?t('settings.sound'):'Sound effects', 'sound'));
-    wrap.appendChild(mkToggle(typeof t==='function'?t('settings.tts'):'Pet voice (TTS)', 'tts'));
-    wrap.appendChild(mkToggle(typeof t==='function'?t('settings.motion'):'Animations', 'motion'));
-
-    const volRow=document.createElement('div'); volRow.className='setting-row';
-    const volLabel=document.createElement('span'); volLabel.textContent=typeof t==='function'?t('settings.volume'):'Volume'; volRow.appendChild(volLabel);
-    const range=document.createElement('input'); range.type='range'; range.min='0'; range.max='1'; range.step='0.05'; range.value=String(s.volume??0.5);
-    range.addEventListener('input', ()=>{ s.volume=parseFloat(range.value); this.applySettings(); this.game.save(); });
-    volRow.appendChild(range); wrap.appendChild(volRow);
-
-    // LLM / Brain
-    wrap.appendChild(title(typeof t==='function'?t('settings.group.brain'):'Cérebro do pet (IA)'));
-    if (typeof LLM !== 'undefined') {
-      const c = LLM.config;
-      const row = (label, el) => { const r=document.createElement('div'); r.className='setting-row'; const l=document.createElement('span'); l.textContent=label; r.append(l,el); return r; };
-
-      // enabled
-      const enRow=document.createElement('div'); enRow.className='setting-row';
-      const enLab=document.createElement('label'); const enCb=document.createElement('input'); enCb.type='checkbox'; enCb.checked=!!c.enabled;
-      enLab.append(enCb, document.createTextNode(' ' + (typeof t==='function'?t('settings.ai.enable'):'Usar IA no chat do pet')));
-      enRow.appendChild(enLab); wrap.appendChild(enRow);
-
-      // provider
-      const prov=document.createElement('select');
-      Object.entries(LLM_PRESETS).forEach(([k,v])=>{ const o=document.createElement('option'); o.value=k; o.textContent=v.label; if(c.provider===k) o.selected=true; prov.appendChild(o); });
-      wrap.appendChild(row(typeof t==='function'?t('settings.ai.provider'):'Provedor', prov));
-
-      // model
-      const model=document.createElement('input'); model.type='text'; model.value=c.model||''; model.placeholder='model'; model.style.minWidth='180px';
-      wrap.appendChild(row(typeof t==='function'?t('settings.ai.model'):'Modelo', model));
-
-      // key
-      const key=document.createElement('input'); key.type='password'; key.value=c.key||''; key.placeholder='API key'; key.autocomplete='off'; key.style.minWidth='180px';
-      wrap.appendChild(row(typeof t==='function'?t('settings.ai.key'):'Chave (BYOK)', key));
-
-      // onde guardar a chave
-      const keyStorage=document.createElement('select');
-      [['local',typeof t==='function'?t('settings.ai.keyStorage.local'):'Neste navegador (localStorage)'],['session',typeof t==='function'?t('settings.ai.keyStorage.session'):'Só nesta sessão (sessionStorage)'],['memory',typeof t==='function'?t('settings.ai.keyStorage.memory'):'Só em memória (perde-se ao recarregar ou fechar)']].forEach(([v,label])=>{
-        const o=document.createElement('option'); o.value=v; o.textContent=label;
-        if ((c.keyStorage||'local')===v) o.selected=true;
-        keyStorage.appendChild(o);
+    const mkToggle = (label, key, onChange, isDefaultOn) => {
+      const row = document.createElement('div'); row.className = 'setting-row';
+      const lab = document.createElement('label'); lab.className = 'switch-row';
+      const cb = document.createElement('input'); cb.type = 'checkbox';
+      cb.checked = isDefaultOn ? (s[key] !== false) : !!s[key];
+      const span = document.createElement('span'); span.textContent = label;
+      lab.append(cb, span);
+      cb.addEventListener('change', () => {
+        s[key] = cb.checked;
+        this.applySettings();
+        this.game.save();
+        if (typeof onChange === 'function') onChange();
       });
-      wrap.appendChild(row(typeof t==='function'?t('settings.ai.keyStorage'):'Guardar chave', keyStorage));
+      row.appendChild(lab); return row;
+    };
 
-      // base/proxy
-      const base=document.createElement('input'); base.type='text'; base.value=c.provider==='proxy' ? (c.proxyUrl||'') : (c.baseUrl||''); base.placeholder=c.provider==='proxy'?'https://.../api/chat':'(opcional) base URL'; base.style.minWidth='180px';
-      wrap.appendChild(row(c.provider==='proxy'?(typeof t==='function'?t('settings.ai.proxy'):'URL do proxy'):(typeof t==='function'?t('settings.ai.base'):'Base URL'), base));
+    const simpleRow = mkToggle(tr('settings.simple', 'Modo simples'), 'simpleMode', () => {
+      this.openSettings();
+    }, true);
+    wrap.appendChild(simpleRow);
+    const simpleDesc = document.createElement('p'); simpleDesc.className = 'settings-note';
+    simpleDesc.textContent = tr('settings.simple.desc', 'Letras grandes, tema calmo, botões de conversa e sem morte do pet.');
+    wrap.appendChild(simpleDesc);
 
-      const noteAi=document.createElement('p'); noteAi.className='settings-note';
-      noteAi.textContent = (typeof t==='function'?t('settings.ai.note'):'A chave fica só neste navegador e não entra no export do save. Sem chave, o pet usa a mente local.') +
-        ' Atenção: guardada no navegador, a chave pode ser lida por qualquer script desta página; para maior segurança escolha "só nesta sessão" ou "só em memória". A chave é enviada apenas ao provedor escolhido, por cabeçalho, nunca na URL.';
-      wrap.appendChild(noteAi);
-      if (typeof LLM.needsEndpointConfirmation === 'function' && LLM.needsEndpointConfirmation()) {
-        const warn=document.createElement('p'); warn.className='settings-note'; warn.style.color='#ff8a9a';
-        warn.textContent = typeof t==='function'?t('settings.ai.reconfigure'):'Endpoint de IA por confirmar ou inválido: volta a guardar as definições de IA com um endereço HTTPS (ou localhost/127.0.0.1); até lá o pet usa a mente local.';
-        wrap.appendChild(warn);
+    // Tamanho do texto
+    const fsRow = document.createElement('div'); fsRow.className = 'setting-row setting-row-col';
+    const fsLabel = document.createElement('label'); fsLabel.htmlFor = 'fontScaleSelect'; fsLabel.textContent = tr('settings.fontScale', 'Tamanho do texto');
+    const fsSel = document.createElement('select'); fsSel.id = 'fontScaleSelect'; fsSel.className = 'setting-select';
+    [[100, 'settings.fontScale.100', 'Normal (100%)'], [125, 'settings.fontScale.125', 'Grande (125%)'], [150, 'settings.fontScale.150', 'Muito grande (150%)']].forEach(([v, k, fb]) => {
+      const o = document.createElement('option'); o.value = String(v); o.textContent = tr(k, fb); fsSel.appendChild(o);
+    });
+    fsSel.value = String(s.fontScale || 125);
+    fsSel.addEventListener('change', () => { s.fontScale = Number(fsSel.value); this.applySettings(); this.game.save(); });
+    fsRow.append(fsLabel, fsSel); wrap.appendChild(fsRow);
+
+    wrap.appendChild(mkToggle(tr('settings.calm', 'Tema calmo (sem fundo animado)'), 'calmTheme', null, true));
+    wrap.appendChild(mkToggle(tr('settings.contrast', 'Alto contraste'), 'contrast'));
+    wrap.appendChild(mkToggle(tr('settings.motion', 'Animações e movimento'), 'motion', null, true));
+    wrap.appendChild(mkToggle(tr('settings.sound', 'Efeitos sonoros'), 'sound', null, true));
+    wrap.appendChild(mkToggle(tr('settings.tts', 'Voz do pet (TTS)'), 'tts'));
+
+    const volRow = document.createElement('div'); volRow.className = 'setting-row setting-row-col';
+    const volLabel = document.createElement('label'); volLabel.htmlFor = 'volumeRange'; volLabel.textContent = tr('settings.volume', 'Volume');
+    const range = document.createElement('input'); range.id = 'volumeRange'; range.type = 'range'; range.min = '0'; range.max = '1'; range.step = '0.05'; range.value = String(s.volume ?? 0.5);
+    range.addEventListener('input', () => { s.volume = parseFloat(range.value); this.applySettings(); this.game.save(); });
+    volRow.append(volLabel, range); wrap.appendChild(volRow);
+
+    if (s.simpleMode !== false) {
+      const hint = document.createElement('p'); hint.className = 'settings-note';
+      hint.textContent = tr('settings.advancedHint', 'IA, BYOK, editor Arduino e dados ficam disponíveis no modo completo.');
+      wrap.appendChild(hint);
+    } else {
+      // ----- Avançado (apenas modo completo) -----
+      wrap.appendChild(title(tr('settings.group.advanced', 'Avançado (modo completo)')));
+      wrap.appendChild(title(tr('settings.group.brain', 'Cérebro do pet (IA)')));
+      if (typeof LLM !== 'undefined') {
+        const c = LLM.config;
+        const row = (label, el) => { const r = document.createElement('div'); r.className = 'setting-row setting-row-col'; const l = document.createElement('span'); l.textContent = label; r.append(l, el); return r; };
+
+        const enRow = document.createElement('div'); enRow.className = 'setting-row';
+        const enLab = document.createElement('label'); enLab.className = 'switch-row';
+        const enCb = document.createElement('input'); enCb.type = 'checkbox'; enCb.checked = !!c.enabled;
+        const enSpan = document.createElement('span'); enSpan.textContent = tr('settings.ai.enable', 'Usar IA no chat do pet');
+        enLab.append(enCb, enSpan);
+        enRow.appendChild(enLab); wrap.appendChild(enRow);
+
+        const prov = document.createElement('select'); prov.className = 'setting-select';
+        Object.entries(LLM_PRESETS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.label; if (c.provider === k) o.selected = true; prov.appendChild(o); });
+        wrap.appendChild(row(tr('settings.ai.provider', 'Provedor'), prov));
+
+        const model = document.createElement('input'); model.type = 'text'; model.value = c.model || ''; model.placeholder = 'model'; model.className = 'setting-input';
+        wrap.appendChild(row(tr('settings.ai.model', 'Modelo'), model));
+
+        const key = document.createElement('input'); key.type = 'password'; key.value = c.key || ''; key.placeholder = 'API key'; key.autocomplete = 'off'; key.className = 'setting-input';
+        wrap.appendChild(row(tr('settings.ai.key', 'Chave (BYOK)'), key));
+
+        const keyStorage = document.createElement('select'); keyStorage.className = 'setting-select';
+        [['local', tr('settings.ai.keyStorage.local', 'Neste navegador (localStorage)')], ['session', tr('settings.ai.keyStorage.session', 'Só nesta sessão (sessionStorage)')], ['memory', tr('settings.ai.keyStorage.memory', 'Só em memória')]].forEach(([v, label]) => {
+          const o = document.createElement('option'); o.value = v; o.textContent = label;
+          if ((c.keyStorage || 'local') === v) o.selected = true;
+          keyStorage.appendChild(o);
+        });
+        wrap.appendChild(row(tr('settings.ai.keyStorage', 'Guardar chave'), keyStorage));
+
+        const base = document.createElement('input'); base.type = 'text'; base.value = c.provider === 'proxy' ? (c.proxyUrl || '') : (c.baseUrl || ''); base.placeholder = c.provider === 'proxy' ? 'https://.../api/chat' : '(opcional) base URL'; base.className = 'setting-input';
+        wrap.appendChild(row(c.provider === 'proxy' ? tr('settings.ai.proxy', 'URL do proxy') : tr('settings.ai.base', 'Base URL'), base));
+
+        const noteAi = document.createElement('p'); noteAi.className = 'settings-note';
+        noteAi.textContent = tr('settings.ai.note', 'A chave fica só neste navegador e não entra no export do save. Sem chave, o pet usa a mente local.') +
+          ' Atenção: guardada no navegador, a chave pode ser lida por qualquer script desta página; para maior segurança escolha "só nesta sessão" ou "só em memória". A chave é enviada apenas ao provedor escolhido, por cabeçalho, nunca na URL.';
+        wrap.appendChild(noteAi);
+        if (typeof LLM.needsEndpointConfirmation === 'function' && LLM.needsEndpointConfirmation()) {
+          const warn = document.createElement('p'); warn.className = 'settings-note settings-warn';
+          warn.textContent = tr('settings.ai.reconfigure', 'Endpoint de IA por confirmar ou inválido.');
+          wrap.appendChild(warn);
+        }
+
+        const aiActions = document.createElement('div'); aiActions.className = 'settings-actions';
+        const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'btn green'; saveBtn.textContent = tr('settings.ai.save', 'Salvar IA');
+        const testBtn = document.createElement('button'); testBtn.type = 'button'; testBtn.className = 'btn'; testBtn.textContent = tr('settings.ai.test', 'Testar conexão');
+        const clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'btn danger'; clearBtn.textContent = tr('settings.ai.clear', 'Remover chave');
+        const status = document.createElement('span'); status.className = 'settings-status'; status.setAttribute('aria-live', 'polite');
+
+        const sync = async () => {
+          const provider = prov.value;
+          let endpoint = base.value.trim() || (provider === 'proxy' ? '' : (LLM_PRESETS[provider]?.baseUrl || ''));
+          let allowCustom = false;
+          let customHost = '';
+          let customOrigin = '';
+          let validated = null;
+          try {
+            validated = LLM.validateEndpoint(provider, endpoint, false);
+          } catch (e) {
+            if (e && e.code === 'custom-endpoint') {
+              customHost = e.host;
+              customOrigin = e.origin || '';
+              const ok = (c.allowCustomEndpoint && c.customEndpointHost === e.host && (!c.customEndpointOrigin || c.customEndpointOrigin === customOrigin)) ||
+                await this.confirmar(
+                  tr('settings.endpointTitle', 'Endpoint personalizado'),
+                  tr('settings.endpointConfirm', 'Endpoint personalizado fora da lista do provedor: {host}. A sua chave de API será enviada para esse endereço. Só continue se confiar nele. Continuar?').replace('{host}', e.host),
+                  tr('settings.endpointOk', 'Confiar e continuar')
+                );
+              if (!ok) { status.style.color = '#ff8a9a'; status.textContent = tr('settings.endpointNotConfirmed', 'Endpoint personalizado não confirmado; nada foi guardado.'); return false; }
+              allowCustom = true;
+              try { validated = LLM.validateEndpoint(provider, endpoint, true); }
+              catch (e2) { status.style.color = '#ff8a9a'; status.textContent = tr('settings.endpointFail', 'Falha: {msg}').replace('{msg}', e2 && e2.message ? e2.message : 'endpoint inválido'); return false; }
+            } else {
+              status.style.color = '#ff8a9a'; status.textContent = tr('settings.endpointFail', 'Falha: {msg}').replace('{msg}', e && e.message ? e.message : 'endpoint inválido');
+              return false;
+            }
+          }
+          if (!validated) { status.style.color = '#ff8a9a'; status.textContent = tr('settings.endpointInvalid', 'Falha: endpoint inválido'); return false; }
+          endpoint = validated.url;
+          c.enabled = enCb.checked;
+          c.provider = provider;
+          c.model = model.value.trim() || (LLM_PRESETS[c.provider]?.model || c.model);
+          c.key = key.value.trim();
+          c.keyStorage = keyStorage.value;
+          c.allowCustomEndpoint = allowCustom;
+          c.customEndpointHost = allowCustom ? customHost : '';
+          c.customEndpointOrigin = allowCustom ? customOrigin : '';
+          if (c.provider === 'proxy') { c.proxyUrl = endpoint; }
+          else { c.baseUrl = endpoint; }
+          LLM.save();
+          this.updateBrainBadge();
+          return true;
+        };
+
+        prov.addEventListener('change', () => {
+          const p = LLM_PRESETS[prov.value];
+          if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x => x.model === model.value)) model.value = p.model; if (prov.value !== 'proxy' && !base.value) base.value = p.baseUrl; }
+          base.placeholder = prov.value === 'proxy' ? 'https://.../api/chat' : '(opcional) base URL';
+          base.value = prov.value === 'proxy' ? (c.proxyUrl || '') : (base.value || p?.baseUrl || '');
+        });
+        saveBtn.addEventListener('click', async () => { if (!(await sync())) return; status.textContent = tr('settings.ai.saved', 'Salvo.'); status.style.color = '#7dffb2'; });
+        clearBtn.addEventListener('click', () => { key.value = ''; c.key = ''; LLM.save(); this.updateBrainBadge(); status.style.color = '#7dffb2'; status.textContent = tr('settings.ai.cleared', 'Chave removida.'); });
+        testBtn.addEventListener('click', async () => {
+          if (!(await sync())) return;
+          status.style.color = '#9ab'; status.textContent = tr('settings.ai.testing', 'Testando...');
+          try {
+            const r = await LLM.chat([
+              { role: 'system', content: 'Reply with exactly: PONG' },
+              { role: 'user', content: 'ping' }
+            ], { timeoutMs: 12000, maxTokens: 20, temperature: 0, enabled: true });
+            status.style.color = '#7dffb2'; status.textContent = tr('settings.ai.ok', 'Conectado: ') + String(r).slice(0, 40);
+          } catch (e) {
+            status.style.color = '#ff8a9a'; status.textContent = tr('settings.ai.fail', 'Falha: ') + (e && e.message ? e.message.slice(0, 80) : 'erro');
+          }
+        });
+        aiActions.append(saveBtn, testBtn, clearBtn, status);
+        wrap.appendChild(aiActions);
       }
 
-      const aiActions=document.createElement('div'); aiActions.className='settings-actions';
-      const saveBtn=document.createElement('button'); saveBtn.type='button'; saveBtn.textContent=typeof t==='function'?t('settings.ai.save'):'Salvar IA';
-      const testBtn=document.createElement('button'); testBtn.type='button'; testBtn.textContent=typeof t==='function'?t('settings.ai.test'):'Testar conexão';
-      const clearBtn=document.createElement('button'); clearBtn.type='button'; clearBtn.className='danger'; clearBtn.textContent=typeof t==='function'?t('settings.ai.clear'):'Remover chave';
-      const status = document.createElement('span'); status.style.fontSize='0.72rem'; status.style.color='#9ab'; status.style.alignSelf='center';
+      // Save / data
+      wrap.appendChild(title(tr('settings.group.data', 'Dados')));
+      const actions = document.createElement('div'); actions.className = 'settings-actions';
+      const exportBtn = document.createElement('button'); exportBtn.type = 'button'; exportBtn.className = 'btn'; exportBtn.textContent = tr('settings.export', 'Exportar save');
+      exportBtn.addEventListener('click', () => this.exportSave());
+      const importBtn = document.createElement('button'); importBtn.type = 'button'; importBtn.className = 'btn'; importBtn.textContent = tr('settings.import', 'Importar save');
+      importBtn.addEventListener('click', () => this.importSave());
+      const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn danger'; resetBtn.textContent = tr('settings.reset', 'Resetar progresso');
+      resetBtn.addEventListener('click', () => this.resetSave());
+      actions.append(exportBtn, importBtn, resetBtn); wrap.appendChild(actions);
 
-      const sync = ()=>{
-        const provider = prov.value;
-        let endpoint = base.value.trim() || (provider==='proxy' ? '' : (LLM_PRESETS[provider]?.baseUrl || ''));
-        let allowCustom = false;
-        let customHost = '';
-        let customOrigin = '';
-        let validated = null;
-        try {
-          validated = LLM.validateEndpoint(provider, endpoint, false);
-        } catch (e) {
-          if (e && e.code === 'custom-endpoint') {
-            customHost = e.host;
-            customOrigin = e.origin || '';
-            const ok = (c.allowCustomEndpoint && c.customEndpointHost === e.host && (!c.customEndpointOrigin || c.customEndpointOrigin === customOrigin)) || window.confirm(
-              'Endpoint personalizado fora da lista do provedor: ' + e.host + '.\n' +
-              'A sua chave de API será enviada para esse endereço. Só continue se confiar nele. Continuar?'
-            );
-            if (!ok) { status.style.color='#ff8a9a'; status.textContent='Endpoint personalizado não confirmado; nada foi guardado.'; return false; }
-            allowCustom = true;
-            try { validated = LLM.validateEndpoint(provider, endpoint, true); }
-            catch (e2) { status.style.color='#ff8a9a'; status.textContent='Falha: ' + e2.message; return false; }
-          } else {
-            status.style.color='#ff8a9a'; status.textContent='Falha: ' + (e && e.message ? e.message : 'endpoint inválido');
-            return false;
-          }
-        }
-        if (!validated) { status.style.color='#ff8a9a'; status.textContent='Falha: endpoint inválido'; return false; }
-        endpoint = validated.url;
-        c.enabled = enCb.checked;
-        c.provider = provider;
-        c.model = model.value.trim() || (LLM_PRESETS[c.provider]?.model || c.model);
-        c.key = key.value.trim();
-        c.keyStorage = keyStorage.value;
-        c.allowCustomEndpoint = allowCustom;
-        c.customEndpointHost = allowCustom ? customHost : '';
-        c.customEndpointOrigin = allowCustom ? customOrigin : '';
-        if (c.provider === 'proxy') { c.proxyUrl = endpoint; }
-        else { c.baseUrl = endpoint; }
-        LLM.save();
-        this.updateBrainBadge();
-        return true;
-      };
-
-      prov.addEventListener('change', ()=>{
-        const p = LLM_PRESETS[prov.value];
-        if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x=>x.model===model.value)) model.value = p.model; if (prov.value !== 'proxy' && !base.value) base.value = p.baseUrl; }
-        base.placeholder = prov.value==='proxy'?'https://.../api/chat':'(opcional) base URL';
-        base.value = prov.value==='proxy' ? (c.proxyUrl||'') : (base.value || p?.baseUrl || '');
-      });
-      saveBtn.addEventListener('click', ()=>{ if (!sync()) return; status.textContent = typeof t==='function'?t('settings.ai.saved'):'Salvo.'; status.style.color='#7dffb2'; });
-      clearBtn.addEventListener('click', ()=>{ key.value=''; c.key=''; LLM.save(); this.updateBrainBadge(); status.textContent = 'OK'; });
-      testBtn.addEventListener('click', async ()=>{
-        if (!sync()) return;
-        status.style.color='#9ab'; status.textContent = typeof t==='function'?t('settings.ai.testing'):'Testando...';
-        try {
-          const r = await LLM.chat([
-            {role:'system', content:'Reply with exactly: PONG'},
-            {role:'user', content:'ping'}
-          ], {timeoutMs: 12000, maxTokens: 20, temperature: 0, enabled: true});
-          status.style.color='#7dffb2'; status.textContent = (typeof t==='function'?t('settings.ai.ok'):'Conectado: ') + String(r).slice(0,40);
-        } catch(e) {
-          status.style.color='#ff8a9a'; status.textContent = (typeof t==='function'?t('settings.ai.fail'):'Falha: ') + (e && e.message ? e.message.slice(0,80) : 'erro');
-        }
-      });
-      aiActions.append(saveBtn, testBtn, clearBtn, status);
-      wrap.appendChild(aiActions);
+      // Consentimentos de serviços externos de imagem (revogáveis sem reset total)
+      const imageConsentKeys = ['cp2:pollinations-consent.v1', 'cp2:gemini-image-consent.v1'];
+      let hasImageConsent = false;
+      try { hasImageConsent = imageConsentKeys.some(k => localStorage.getItem(k) === '1'); } catch (e) {}
+      if (hasImageConsent) {
+        const privacyActions = document.createElement('div'); privacyActions.className = 'settings-actions';
+        const revokeBtn = document.createElement('button'); revokeBtn.type = 'button'; revokeBtn.className = 'btn';
+        revokeBtn.textContent = tr('settings.revokeImageConsent', 'Revogar consentimentos de imagem');
+        revokeBtn.addEventListener('click', () => {
+          try { imageConsentKeys.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+          revokeBtn.disabled = true;
+          ui.mostrarNotificacao(tr('settings.revoked', 'Consentimentos de imagem revogados.'), 'sucesso');
+        });
+        privacyActions.appendChild(revokeBtn); wrap.appendChild(privacyActions);
+      }
     }
 
-    // Save / data
-    wrap.appendChild(title(typeof t==='function'?t('settings.group.data'):'Dados'));
-    const actions=document.createElement('div'); actions.className='settings-actions';
-    const exportBtn=document.createElement('button'); exportBtn.type='button'; exportBtn.textContent=typeof t==='function'?t('settings.export'):'Export save';
-    exportBtn.addEventListener('click', ()=>this.exportSave());
-    const importBtn=document.createElement('button'); importBtn.type='button'; importBtn.textContent=typeof t==='function'?t('settings.import'):'Import save';
-    importBtn.addEventListener('click', ()=>this.importSave());
-    const resetBtn=document.createElement('button'); resetBtn.type='button'; resetBtn.className='danger'; resetBtn.textContent=typeof t==='function'?t('settings.reset'):'Reset save';
-    resetBtn.addEventListener('click', ()=>this.resetSave());
-    actions.append(exportBtn, importBtn, resetBtn); wrap.appendChild(actions);
-
-    // Consentimentos de serviços externos de imagem (revogáveis sem reset total)
-    const imageConsentKeys = ['cp2:pollinations-consent.v1', 'cp2:gemini-image-consent.v1'];
-    let hasImageConsent = false;
-    try { hasImageConsent = imageConsentKeys.some(k => localStorage.getItem(k) === '1'); } catch (e) {}
-    if (hasImageConsent) {
-      const privacyActions=document.createElement('div'); privacyActions.className='settings-actions';
-      const revokeBtn=document.createElement('button'); revokeBtn.type='button';
-      revokeBtn.textContent = typeof t==='function'?t('settings.revokeImageConsent'):'Revogar consentimentos de imagem';
-      revokeBtn.addEventListener('click', ()=>{
-        try { imageConsentKeys.forEach(k => localStorage.removeItem(k)); } catch (e) {}
-        revokeBtn.disabled = true;
-        ui.mostrarNotificacao(typeof t==='function'?t('settings.revoked'):'Consentimentos de imagem revogados.', 'sucesso');
-      });
-      privacyActions.appendChild(revokeBtn); wrap.appendChild(privacyActions);
-    }
-
-    const note=document.createElement('p'); note.className='settings-note';
-    note.textContent = typeof t==='function'?t('settings.note'):'Progress is saved locally in this browser.';
+    const note = document.createElement('p'); note.className = 'settings-note';
+    note.textContent = tr('settings.note', 'O progresso é salvo localmente neste navegador. Você pode exportar para backup.');
     wrap.appendChild(note);
-    this.openModal(typeof t==='function'?t('hud.settingsTitle'):'Settings', wrap);
+
+    const links = document.createElement('div'); links.className = 'settings-actions';
+    const privacy = document.createElement('a'); privacy.className = 'btn'; privacy.href = 'privacidade.html'; privacy.target = '_blank'; privacy.rel = 'noopener';
+    privacy.textContent = '🔒 ' + tr('menu.privacy', 'Privacidade');
+    links.appendChild(privacy); wrap.appendChild(links);
+
+    this.openModal(tr('hud.settingsTitle', 'Configurações'), wrap);
   },
 
   applySettings() {
     if (!this.game) return;
-    const s=this.game.settings;
-    if (typeof AudioSys!=='undefined') { AudioSys.enabled=!!s.sound; AudioSys.tts=!!s.tts; AudioSys.volume=typeof s.volume==='number'?s.volume:0.5; }
-    document.documentElement.classList.toggle('reduce-motion', !s.motion);
-    document.documentElement.classList.toggle('high-contrast', !!s.contrast);
+    const s = this.game.settings;
+    if (typeof AudioSys !== 'undefined') { AudioSys.enabled = !!s.sound; AudioSys.tts = !!s.tts; AudioSys.volume = typeof s.volume === 'number' ? s.volume : 0.5; }
+    const html = document.documentElement;
+    const simple = s.simpleMode !== false;
+    html.classList.toggle('simple-mode', simple);
+    html.classList.toggle('calm-theme', s.calmTheme !== false);
+    html.classList.toggle('high-contrast', !!s.contrast);
+    html.classList.toggle('reduce-motion', !s.motion);
+    const scale = [100, 125, 150].includes(Number(s.fontScale)) ? Number(s.fontScale) : 125;
+    html.classList.remove('font-100', 'font-125', 'font-150');
+    html.classList.add('font-' + scale);
+    html.style.setProperty('--font-scale', String(scale / 100));
+    if (simple) {
+      const active = document.querySelector('section.active');
+      if (active && active.classList.contains('complete-only')) this.show('simulador');
+    }
+    const inputArea = document.getElementById('petChatInputArea');
+    if (inputArea) inputArea.hidden = simple;
+    this.updateBrainBadge();
+    this._syncTtsToggle();
+    if (typeof PetMotion !== 'undefined' && PetMotion.refresh) { try { PetMotion.refresh(); } catch (e) {} }
+    if (window.sim && typeof window.sim.render === 'function') window.sim.render();
   },
 
   exportSave() {
@@ -1599,9 +1952,21 @@ const app = {
     });
     input.click();
   },
-  resetSave() {
-    if (!confirm(typeof t==='function'?t('settings.resetConfirm'):'Reset all local progress?')) return;
-    try { localStorage.removeItem(GAME_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(CUSTOM_STORAGE_KEY); localStorage.removeItem('cp2:pollinations-consent.v1'); localStorage.removeItem('cp2:gemini-image-consent.v1'); } catch(e) {}
+  async resetSave() {
+    const ok = await this.confirmar(
+      typeof t === 'function' ? t('settings.resetTitle') : 'Resetar progresso?',
+      typeof t === 'function' ? t('settings.resetConfirm') : 'Reset all local progress?',
+      typeof t === 'function' ? t('settings.resetOk') : 'Resetar tudo'
+    );
+    if (!ok) return;
+    try {
+      localStorage.removeItem(GAME_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(CUSTOM_STORAGE_KEY);
+      localStorage.removeItem('cp2:pollinations-consent.v1');
+      localStorage.removeItem('cp2:gemini-image-consent.v1');
+      localStorage.removeItem('cp2:cyberpunkpet.reports.v1');
+    } catch (e) {}
     location.reload();
   },
 
@@ -1614,14 +1979,6 @@ const app = {
     if (pet.nivel>=10) unlock('lvl10', '🏆 Level 10!');
     if ((g.stats.totalActions||0)>=20) unlock('care20', '🏆 20 cares!');
     if ((g.streak.count||0)>=3) unlock('streak3', '🏆 3-day streak!');
-  },
-
-  showBetaBadge() {
-    const badge = document.createElement('div');
-    badge.id='v2-badge';
-    badge.textContent='v2 beta local';
-    badge.style.cssText='position:fixed;right:8px;bottom:8px;font-size:10px;color:#0aff0a;border:1px solid #0aff0a;padding:3px 6px;background:rgba(0,0,0,0.6);z-index:9999;opacity:.7;font-family:monospace';
-    document.body.appendChild(badge);
   },
 
   registerSW() {

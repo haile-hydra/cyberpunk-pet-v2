@@ -1,4 +1,4 @@
-const CACHE = 'cyberpunk-pet-v2-5';
+const CACHE = 'cyberpunk-pet-v2-6';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const ASSETS = [
   './css/cyberpunk.css',
   './css/pet.css',
   './css/game.css',
+  './css/acessivel.css',
+  './privacidade.html',
   './js/i18n.js',
   './js/matrix.js',
   './js/pet.js',
@@ -25,6 +27,7 @@ const ASSETS = [
   './assets/images/fundos/quarto.webp',
   './assets/images/icon-192.png',
   './assets/images/icon-512.png',
+  './assets/images/logo-pet.webp',
   './assets/images/icons/alimentar.webp',
   './assets/images/icons/banho.webp',
   './assets/images/icons/brincar.webp',
@@ -36,6 +39,12 @@ const ASSETS = [
   './assets/images/montagem/.gitkeep',
   './assets/images/pets/.gitkeep',
   './assets/images/pets/dragao/adulto.webp',
+  './assets/images/pets/dragao/adulto-apaixonado.webp',
+  './assets/images/pets/dragao/adulto-bravo.webp',
+  './assets/images/pets/dragao/adulto-dormindo.webp',
+  './assets/images/pets/dragao/adulto-feliz.webp',
+  './assets/images/pets/dragao/adulto-fome.webp',
+  './assets/images/pets/dragao/adulto-triste.webp',
   './assets/images/pets/dragao/bebe-apaixonado.webp',
   './assets/images/pets/dragao/bebe-bravo.webp',
   './assets/images/pets/dragao/bebe-dormindo.webp',
