@@ -515,25 +515,20 @@ class Simulator {
   }
 
   atualizarHumor() {
+    // Fala sempre só no balão (#petSpeech), em qualquer estado.
     const el = document.getElementById('petHumor');
-    if (!el) return;
+    if (el) { el.textContent = ''; el.style.display = 'none'; }
+    const speech = document.getElementById('petSpeech');
+    if (!speech) return;
     if (!this.pet.vivo) {
-      el.textContent = (typeof t==='function'?t('sim.deadCause',{cause:this.pet.causaMorte || '?' }):`Não está mais entre nós... (causa: ${this.pet.causaMorte || 'desconhecida'})`);
-      el.style.display = '';
+      const msg = (typeof t==='function'?t('sim.deadCause',{cause:this.pet.causaMorte || '?' }):`Não está mais entre nós... (causa: ${this.pet.causaMorte || 'desconhecida'})`);
+      speech.textContent = msg;
+      speech.classList.add('show');
       return;
     }
-    const falaAtiva = !!(this.falaAtual && Date.now() < this.falaAte);
-    // #petHumor: pensamento/estado apenas quando NÃO há fala ativa no balão (evita texto duplicado embaixo)
-    const texto = this.pensamento || this.pet.getHumor();
-    const curto = texto.length > 105 ? texto.slice(0, 102) + '…' : texto;
-    el.textContent = falaAtiva ? '' : curto;
-    el.style.display = falaAtiva ? 'none' : '';
-    const speech = document.getElementById('petSpeech');
-    if (speech) {
-      const fala = falaAtiva ? this.falaAtual : '';
-      speech.textContent = fala;
-      speech.classList.toggle('show', !!fala);
-    }
+    const fala = this.falaAtual && Date.now() < this.falaAte ? this.falaAtual : '';
+    speech.textContent = fala;
+    speech.classList.toggle('show', !!fala);
   }
 
   falar(texto, duracaoMs = 7000) {
