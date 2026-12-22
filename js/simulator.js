@@ -521,9 +521,8 @@ class Simulator {
       el.textContent = (typeof t==='function'?t('sim.deadCause',{cause:this.pet.causaMorte || '?' }):`Não está mais entre nós... (causa: ${this.pet.causaMorte || 'desconhecida'})`);
       return;
     }
-    let texto = this.falaAtual && Date.now() < this.falaAte
-      ? this.falaAtual
-      : (this.pensamento || this.pet.getHumor());
+    // #petHumor mostra apenas o pensamento/estado, NUNCA a fala ativa (evita duplicata)
+    const texto = this.pensamento || this.pet.getHumor();
     const curto = texto.length > 105 ? texto.slice(0, 102) + '…' : texto;
     el.textContent = curto;
     const speech = document.getElementById('petSpeech');
