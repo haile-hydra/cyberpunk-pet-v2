@@ -793,7 +793,15 @@ const app = {
     window.sim = new Simulator(especieId, opcoes);
     this.sim = window.sim;
     // Update topbar pet avatar
-    try { const img = document.getElementById('topbarPetImg'); if (img && window.sim && window.sim.pet) { const esp = window.sim.pet.especie; const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê'; img.src = `assets/images/pets/${esp}/${fase.toLowerCase()}-neutro.webp`; } } catch(e) {}
+    try {
+      const img = document.getElementById('topbarPetImg');
+      if (img && window.sim && window.sim.pet) {
+        const esp = window.sim.pet.especie || 'tamagotchi';
+        const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê';
+        const faseFile = ({'Bebê':'bebe','Criança':'jovem','Jovem':'jovem','Adulto':'adulto','Lendário':'lendario','Lembrança':'adulto'})[fase] || 'bebe';
+        img.src = `assets/images/pets/${esp}/${faseFile}-neutro.webp`;
+      }
+    } catch(e) {}
     this.syncPetMotionClass();
   },
 

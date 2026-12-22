@@ -519,15 +519,18 @@ class Simulator {
     if (!el) return;
     if (!this.pet.vivo) {
       el.textContent = (typeof t==='function'?t('sim.deadCause',{cause:this.pet.causaMorte || '?' }):`Não está mais entre nós... (causa: ${this.pet.causaMorte || 'desconhecida'})`);
+      el.style.display = '';
       return;
     }
-    // #petHumor mostra apenas o pensamento/estado, NUNCA a fala ativa (evita duplicata)
+    const falaAtiva = !!(this.falaAtual && Date.now() < this.falaAte);
+    // #petHumor: pensamento/estado apenas quando NÃO há fala ativa no balão (evita texto duplicado embaixo)
     const texto = this.pensamento || this.pet.getHumor();
     const curto = texto.length > 105 ? texto.slice(0, 102) + '…' : texto;
-    el.textContent = curto;
+    el.textContent = falaAtiva ? '' : curto;
+    el.style.display = falaAtiva ? 'none' : '';
     const speech = document.getElementById('petSpeech');
     if (speech) {
-      const fala = this.falaAtual && Date.now() < this.falaAte ? this.falaAtual : '';
+      const fala = falaAtiva ? this.falaAtual : '';
       speech.textContent = fala;
       speech.classList.toggle('show', !!fala);
     }

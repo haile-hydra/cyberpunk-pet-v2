@@ -604,7 +604,7 @@
 
 /* ---- Pet sprite animations (movimento permitido) ---- */
 /* Classe 'moving' é adicionada pelo JS quando settings.motion permitir */
-.pet-emoji-wrap.moving { animation: petIdle 3s ease-in-out infinite; }
+.pet-emoji-wrap.moving { animation: petIdle 3s ease-in-out infinite !important; }
 @keyframes petIdle {
   0%,100% { transform: translateY(0) scale(1) rotate(0deg); }
   25% { transform: translateY(-6px) scale(1.02) rotate(-0.6deg); }
@@ -617,7 +617,7 @@
 @keyframes petBounce { 0% { transform: scale(1) translateY(0); } 40% { transform: scale(1.08) translateY(-8px); } 50% { transform: scale(0.92) translateY(-3px); } 60% { transform: scale(1.02) translateY(0); } 100% { transform: scale(1) translateY(0); } }
 
 /* Sleep pose - slow, almost stopped (mood-dormindo + tema calmo) */
-.pet-emoji-wrap.sleeping { animation: petSleep 4s ease-in-out infinite; }
+.pet-emoji-wrap.sleeping { animation: petSleep 4s ease-in-out infinite !important; }
 @keyframes petSleep { 0%,100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.98) rotate(-1deg); opacity: 0.85; } }
 
 /* Zzz floating above sleeping pet */
