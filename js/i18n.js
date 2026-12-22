@@ -1115,6 +1115,7 @@ Object.assign(I18N.dict['pt-BR'], {
   'menu.help': 'Ajuda (IA)', 'menu.privacy': 'Privacidade',
   'sim.needsAria': 'Necessidades urgentes', 'sim.actionsAria': 'Ações de cuidado', 'sim.petTapAria': 'Fazer mimo no pet', 'sim.tapHint': 'Toque no pet para mimo',
   'sim.satiety': 'Saciedade', 'sim.need.urgent': 'precisa de você', 'sim.need.warn': 'atenção', 'sim.need.good': 'bem',
+  'sim.age.short': 'APROX', 'sim.age.approximate': 'Aproximada (save sem data de nascimento)',
   'sim.mood.feliz': 'está feliz', 'sim.mood.triste': 'está triste', 'sim.mood.doente': 'não está bem', 'sim.mood.sujo': 'precisa de banho', 'sim.mood.cansado': 'está com sono', 'sim.mood.faminto': 'está com fome', 'sim.mood.dormindo': 'está a dormir', 'sim.mood.neutro': 'está bem',
   'sim.state.hungry': '{name} está com fome', 'sim.state.sad': '{name} quer carinho', 'sim.state.tired': '{name} está com sono', 'sim.state.dirty': '{name} precisa de banho', 'sim.state.sick': '{name} não está bem', 'sim.state.happy': '{name} está feliz', 'sim.state.ok': '{name} está bem', 'sim.state.sleeping': '{name} está a dormir',
   'sim.action.feed': 'Alimentar', 'sim.action.feedShort': 'Alimentar', 'sim.action.play': 'Brincar', 'sim.action.playShort': 'Brincar', 'sim.action.sleep': 'Dormir', 'sim.action.sleepShort': 'Dormir', 'sim.action.clean': 'Banho', 'sim.action.cleanShort': 'Banho', 'sim.action.meds': 'Remédio',

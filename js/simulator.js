@@ -429,9 +429,29 @@ class Simulator {
 
     const idadeEl = document.getElementById('petIdade');
     if (idadeEl) {
-      const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
-      const d = lang === 'en' ? 'days' : lang === 'es-ES' ? 'días' : lang === 'fil' ? 'araw' : 'dias';
-      idadeEl.textContent = this.pet.idade.toFixed(1) + ' ' + d;
+      // Use birth timestamp for real age calculation; fall back to old counter
+      const nascimento = this.pet.nascimento;
+      let txt;
+      if (typeof nascimento === 'number' && !isNaN(nascimento)) {
+        const elapsed = Date.now() - nascimento;
+        const days = Math.max(0, Math.floor(elapsed / (1000 * 60 * 60 * 24)));
+        const hours = Math.max(0, Math.floor((elapsed % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
+        if (days > 0) {
+          const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
+          const dd = lang === 'en' ? (days === 1 ? '1 day' : `${days} days`) : lang === 'es-ES' ? (days === 1 ? '1 día' : `${days} días`) : lang === 'fil' ? (days === 1 ? '1 araw' : `${days} araw`) : `${days} dias`;
+          txt = hours > 0 ? `${dd} ${lang === 'en' ? 'and' : lang === 'es-ES' ? 'y' : 'e'} ${hours}h` : dd;
+        } else if (hours > 0) {
+          const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
+          const hh = lang === 'en' ? (hours === 1 ? '1 hour' : `${hours} hours`) : lang === 'es-ES' ? (hours === 1 ? '1 hora' : `${hours} horas`) : lang === 'fil' ? (hours === 1 ? '1 oras' : `${hours} oras`) : `${hours} h`;
+          txt = hh;
+        } else {
+          txt = (typeof I18N !== 'undefined' && I18N.lang) ? I18N('sim.age.short') : '0 min';
+        }
+      } else {
+        // Fallback for saves without nascimento: show old counter as approximate
+        txt = (typeof I18N !== 'undefined' && I18N.lang) ? I18N('sim.age.approximate') : '约龄';
+      }
+      idadeEl.textContent = txt;
     }
 
     const nivelEl = document.getElementById('petNivel');

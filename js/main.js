@@ -792,6 +792,8 @@ const app = {
     }
     window.sim = new Simulator(especieId, opcoes);
     this.sim = window.sim;
+    // Update topbar pet avatar
+    try { const img = document.getElementById('topbarPetImg'); if (img && window.sim && window.sim.pet) { const esp = window.sim.pet.especie; const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê'; img.src = `assets/images/pets/${esp}/${fase.toLowerCase()}-neutro.webp`; } } catch(e) {}
   },
 
   /* ---------- Simulador (botões e chat do pet) ---------- */
@@ -1221,6 +1223,8 @@ const app = {
         PetView.setEmotion('apaixonado');
         setTimeout(()=>{ if(window.sim) window.sim.render(); }, 900);
       }
+      // Bounce + squash-and-stretch no pet do topo
+      try { const wrap = document.getElementById('petEmoji'); if (wrap) { wrap.classList.add('bounce'); setTimeout(()=>wrap.classList.remove('bounce'), 550); } } catch(e) {}
       window.sim.acao('carinho');
     };
     const screen = byId('petScreen');

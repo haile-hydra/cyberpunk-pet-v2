@@ -442,6 +442,9 @@ class Pet {
     });
     if (Number.isFinite(obj.idade) && obj.idade >= 0) pet.idade = obj.idade;
     if (Number.isFinite(obj.nivel) && obj.nivel >= 1) pet.nivel = Math.floor(obj.nivel);
+    // Preserve or set birth timestamp for age calculation
+    if (obj.nascimento !== undefined && typeof obj.nascimento === 'number') pet.nascimento = obj.nascimento;
+    else pet.nascimento = Date.now();
     if (Number.isFinite(obj.xp) && obj.xp >= 0) pet.xp = obj.xp;
     pet.vivo = obj.vivo !== false && pet.saude > 0;
     pet.causaMorte = typeof obj.causaMorte === 'string' ? obj.causaMorte : null;

@@ -601,3 +601,25 @@
 @media (prefers-reduced-motion: reduce) {
   .pet-sprite { transition: none !important; animation: none !important; }
 }
+
+/* ---- Pet sprite animations (movimento permitido) ---- */
+/* Classe 'moving' é adicionada pelo JS quando settings.motion permitir */
+.pet-emoji-wrap.moving { animation: petBreathe 2.8s ease-in-out infinite, petFloat 3.2s ease-in-out infinite; }
+@keyframes petBreathe { 0%,100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.008) translateY(-2px); } }
+@keyframes petFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* Squash-and-stretch bounce on pet click/tap */
+.pet-emoji-wrap.bounce { animation: petBounce 0.55s cubic-bezier(.34,.02,.64,1) forwards; }
+@keyframes petBounce { 0% { transform: scale(1) translateY(0); } 40% { transform: scale(1.05) translateY(-6px); } 50% { transform: scale(0.95) translateY(-2px); } 60% { transform: scale(1.02) translateY(0); } 100% { transform: scale(1) translateY(0); } }
+
+/* Sleep pose - slow, almost stopped (mood-dormindo + tema calmo) */
+.pet-emoji-wrap.sleeping { animation: petSleep 4s ease-in-out infinite; }
+@keyframes petSleep { 0%,100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.98) rotate(-1deg); opacity: 0.85; } }
+
+/* Zzz floating above sleeping pet */
+.pet-emoji-wrap .zzz-float { animation: zzzFloat 2.4s ease-in-out infinite; }
+@keyframes zzzFloat { 0%,100% { transform: translate(0,0) scale(1); opacity: 0.9; } 50% { transform: translate(2px,-3px) scale(1.05); opacity: 1; } }
+
+/* ---- Reduzir movimento já tratado por .reduce-motion no :root ---- */
+/* Quando o usuário tem prefers-reduced-motion ou modo simples/calmo ativo,
+   a animação é desligada via CSS já existente no :root (animation:none)!important ) */
