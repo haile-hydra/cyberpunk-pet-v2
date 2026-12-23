@@ -116,6 +116,25 @@ const ESPECIES = {
       neutro: ['😺', '😸', '😐'],
       morto: ['😿💀', '😾💀', '😺💀']
     }
+  },
+  alien: {
+    nome: 'Alien Grey',
+    nomePet: 'Lumi',
+    cor: '#7CFFB2',
+    corSec: '#D7FFE9',
+    imagem: 'assets/images/pets/alien/bebe-neutro.webp',
+    desc: 'Um alienígena cinzento fofinho, curioso e gentil. Veio de longe para fazer companhia.',
+    personalidade: 'curioso, gentil e calmo',
+    tracos: { fome: 0.9, felicidade: 1, energia: 0.9, higiene: 0.9, brincar: 0.95, dormir: 1.1 },
+    emoji: {
+      feliz: ['👽✨', '🛸💚', '👽💫'],
+      triste: ['👽💧', '🥺👽', '👽😢'],
+      doente: ['👽🤒', '👽💊', '🤢👽'],
+      sujo: ['👽🫧', '👽💦', '🧼👽'],
+      cansado: ['👽💤', '😴👽', '💤🛸'],
+      neutro: ['👽', '🛸', '👽✨'],
+      morto: ['👽💀', '🪦👽', '💀🛸']
+    }
   }
 };
 

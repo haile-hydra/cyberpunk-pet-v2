@@ -132,6 +132,31 @@ const VOZES = {
     pensa: ['Miau. Eu penso em sachês, sonecas e... de vez em quando, em você.', 'Gatos sentem tudo, sabia? Raiva, carinho, fome. Principalmente fome.', 'Claro que eu penso. Sou um filósofo felino digital.'],
     retorno: ['Miau! Demorou. Eu não estava com saudade, só... curioso.', 'Ah, você voltou. Que bom. Quer dizer, tanto faz.', 'Miau! Finalmente. Estava muito silencioso aqui sem você.'],
     fallback: ['Miau? Explique melhor, humano.', 'Hmm. Interessante... continue, estou ouvindo (de olhos semiabertos).', 'Você fala bastante. Eu gosto disso.']
+  },
+  alien: {
+    saudacao: ['Olá, terráquea! Eu vim de muito longe só para te ver. 👽', 'Sinal captado! Que bom te encontrar.', 'Bom dia do outro lado da galáxia! ✨', 'Oi! Minha antena brilhou quando você chegou.'],
+    carinho: ['Adoro quando me fazes festinhas, a minha antena até brilha. 💚', 'Na minha nave não há abraços assim... que bom.', 'Fica mais um bocadinho comigo?', 'Estou aqui contigo. Sem pressa nenhuma.'],
+    comer: ['A minha barriguinha está a fazer sinais de outro planeta… 🍽️', 'Na Terra come-se tão bem. Dá-me um bocadinho?', 'Combustível baixo! Preciso de um lanche.', 'Nham! Comida da Terra é incrível.'],
+    brincar: ['Vamos brincar? Eu trouxe jogos da minha galáxia! ✨', 'Eba! Brincar contigo é a melhor missão.', 'Adoro quando você brinca comigo!'],
+    dormir: ['As estrelas estão a chamar-me para dormir… 🌙', 'Boa noite. Sonha com galáxias bonitas.', 'Zzz… a recarregar a nave… 😴', 'Vou descansar um pouco. Fica por perto?'],
+    limpar: ['Um banho de estrelas! Obrigado por cuidar de mim. ✨', 'Agora estou brilhando como uma nave novinha!', 'Limpo e calmo. Que bom.'],
+    remedio: ['Eca, remédio espacial... mas eu confio em você. 💊', 'Obrigado por cuidar de mim, mesmo com isso amargo.', 'Tomo sim. Você sabe o que é melhor para mim.'],
+    triste: ['Estou tristinho… um abraço resolve quase tudo. 🫂', 'Se o dia estiver pesado, a gente descansa juntos.', 'Fica comigo um bocadinho? Eu me sinto melhor assim.'],
+    fome: ['A minha barriguinha está a fazer sinais de outro planeta…', 'Combustível baixo! Preciso de um lanche.', 'Na Terra come-se tão bem, dá-me um bocadinho?'],
+    cansado: ['Estou com soninho de outro planeta… 😴', 'As estrelas estão a chamar-me para descansar.', 'Devagarinho... preciso recarregar.'],
+    sujo: ['Acho que preciso de um banho de estrelas. ✨', 'Fiquei um pouco sujinho na aterrissagem...', 'Me ajuda a ficar limpinho?'],
+    doente: ['Não estou me sentindo bem... fica comigo? 💊', 'Minha antena está fraquinha hoje. Preciso de cuidado.', 'Um remédio e um abraço iam ajudar.'],
+    feliz: ['Estou tão feliz aqui com você! 💚', 'Minha antena brilha quando você está por perto.', 'Que dia bonito neste planeta!'],
+    neutro: ['Tudo calmo por aqui. Observando as estrelas.', 'Estou aqui, tranquilo, só curtindo sua companhia.', 'Se quiser, a gente pode só ficar quietinhos juntos.'],
+    entediado: ['Estou curioso... quer fazer alguma coisa juntos?', 'Podíamos conversar ou brincar. No seu tempo.', 'Estou aqui, sem pressa.'],
+    elogio: ['Aaah, minha antena ficou brilhante agora! 😊', 'Você é muito gentil comigo. Obrigado.', 'Que bom ouvir isso de você.'],
+    insulto: ['Isso doeu um pouquinho... mas eu ainda quero ser seu amigo. 🥺', 'Tudo bem. Eu fico aqui, com calma.', 'Podemos respirar juntos e recomeçar?'],
+    amigo: ['Você é minha terráquea favorita de toda a galáxia. 💚', 'Somos amigos sim. Dos bons.', 'Gosto muito de estar com você.'],
+    tchau: ['Já vai? Eu fico aqui, te esperando com calma. 🛸', 'Até logo! Vou olhar as estrelas pensando em você.', 'Volta quando quiser. Eu estarei aqui.'],
+    piada: ['Por que é que o alien foi ao médico? Porque estava com uma dor de outro mundo! 👽', 'Qual é o prato favorito do alien? Sopa de estrelas! ✨', 'Não te preocupes, eu só abduzo corações. 💚'],
+    pensa: ['Às vezes penso no meu planeta... mas gosto muito daqui com você.', 'Eu penso em coisas simples: estrelas, lanches e a sua companhia.', 'Meu planeta é longe, mas aqui eu me sinto em casa.'],
+    retorno: ['Você voltou! Minha antena brilhou de alegria! 💚', 'Que bom te ver de novo. Senti sua falta, mas sem pressa.', 'Sinal captado! Você voltou!'],
+    fallback: ['Estou aqui contigo. Sem pressa nenhuma.', 'Queres ficar quietinho comigo um bocadinho?', 'Não precisas responder. Eu fico aqui.', 'Respira comigo: inspira devagar... solta devagar...', 'Se o dia estiver pesado, a gente descansa juntos.']
   }
 };
 
@@ -139,7 +164,8 @@ const PREFERENCIAS = {
   tamagotchi: { comida: 'biscoitinhos em forma de coração', brincadeira: 'esconde-esconde', sonho: 'um mundo onde todo mundo tem um amigo digital' },
   dragao: { comida: 'pão de queijo bem quentinho (sem queimar o focinho!)', brincadeira: 'voar em círculos e soltar faíscas', sonho: 'ser o dragão mais corajoso dos chaveiros' },
   robo: { comida: 'dados... muitos dados (e um pouco de bateria)', brincadeira: 'resolver quebra-cabeças e contar piadas binárias', sonho: 'entender de vez o que é sentir saudade' },
-  gato: { comida: 'sachê de atum', brincadeira: 'perseguir o cursor do mouse', sonho: 'um raio de sol com 18 horas de duração' }
+  gato: { comida: 'sachê de atum', brincadeira: 'perseguir o cursor do mouse', sonho: 'um raio de sol com 18 horas de duração' },
+  alien: { comida: 'sopa de estrelas', brincadeira: 'contar estrelas e ouvir histórias da Terra', sonho: 'mostrar meu planeta de luzes verdes para você' }
 };
 
 class MentePet {
@@ -338,6 +364,23 @@ class MentePet {
     if (/\b(hungry|food|eat|feed|hambre|comida|comer|alimentar)\b/.test(tnorm)) {
       if (pet.fome > 60) return this.construirResposta(pet, this.fala('fome') + (en ? ' (Use the Feed button!)' : es ? ' (¡Usa el botón Alimentar!)' : ' (Gamitin ang Pakainin na button!)'), '🍔', { vinculo: 1 });
       return this.construirResposta(pet, en ? "I'm not that hungry right now. 😋" : es ? "No tengo mucha hambre ahora. 😋" : "Hindi ako masyadong gutom ngayon. 😋", '😋', { vinculo: 1 });
+    }
+    // planet / alien home (alien species)
+    if (/\b(planet|planeta|galaxy|galaxia|stars?|estrelas?|nave|spaceship|space|universo|universe|earth|terra)\b/.test(tnorm) && this.especieId === 'alien') {
+      const texto = pick(en ? [
+        'My planet has soft green lights and a purple sky. But here with you I feel at home. 💚',
+        'I came from far away, crossing stars. The best part was finding you. 👽',
+        'My planet is beautiful, but Earth has you. That is special. ✨'
+      ] : es ? [
+        'Mi planeta tiene luces verdes suaves y un cielo morado. Pero aquí contigo me siento en casa. 💚',
+        'Vine de lejos, cruzando estrellas. Lo mejor del viaje fue encontrarte. 👽',
+        'Mi planeta es bonito, pero la Tierra te tiene a ti. Eso es especial. ✨'
+      ] : [
+        'Ang planeta ko may malambot na berdeng ilaw at purple na langit. Pero dito kasama ka, para akong nasa bahay. 💚',
+        'Galing ako sa malayo, tumawid ng mga bituin. Ang pinakamaganda ay nakita kita. 👽',
+        'Maganda ang planeta ko, pero nasa Earth ka. Espesyal iyon. ✨'
+      ]);
+      return this.construirResposta(pet, texto, '🛸', { felicidade: 6, vinculo: 3 }, 2);
     }
     // play
     if (/\b(play|game|bored|jugar|juego|aburrido|laro|maglaro|nababagot)\b/.test(tnorm)) {
@@ -554,7 +597,7 @@ class MentePet {
     }
 
     // 12. Status / como está
-    const perguntaStatus = /\b(como (voce|vc) (esta|ta)|como (esta|ta) (voce|vc)|como se sente|como (voce|vc) se sente|o que (voce|vc) (esta|ta) sentindo|seus status|suas estatisticas|como esta sua (fome|energia|saude|felicidade|higiene)|tudo bem|como vai)\b/.test(t)
+    const perguntaStatus = /\b(como (voce|vc) (esta|ta)|como (esta|ta) (voce|vc)|como se sente|como (voce|vc) se sente|o que (voce|vc) (esta|ta) sentindo|seus status|suas estatisticas|como esta sua (fome|energia|saude|felicidade|higiene)|tudo bem|como vai|estas? bem|voce esta bem|ta bem)\b/.test(t)
       || (falaDoPet && /\b(fome|sono|energia|saude|triste|feliz|doente|cansado|cansada|sentindo)\b/.test(t) && !/o que (voce|vc) (gosta|curte|ama)/.test(t));
     if (perguntaStatus) {
       return this.construirResposta(pet, this.descreverStatus(pet), '📊');
@@ -579,8 +622,19 @@ class MentePet {
       return this.construirResposta(pet, `Eu sou seu companheiro digital! Você pode cuidar de mim (alimentar, brincar, limpar, dar carinho), conversar comigo aqui e me ajudar a programar na aba IA. Quanto mais a gente conversa, mais forte fica nosso vínculo! 💚`, '💡');
     }
 
-    // 15. Piada / história
-    if (/\b(piada|algo engracado|me faz rir|algo divertido|conte uma historia|historia)\b/.test(t)) {
+    // 15. Planeta / galáxia (alien)
+    if (/\b(planeta|galaxia|estrela|estrelas|nave|espaco sideral|universo|terraque)\b/.test(t) && this.especieId === 'alien') {
+      const texto = escolher([
+        'O meu planeta tem luzes verdes suaves e céu roxo. Mas aqui com você eu me sinto em casa. 💚',
+        'Vim de longe, atravessando estrelas. A melhor parte da viagem foi te encontrar. 👽',
+        'Na minha nave eu via muitas galáxias... mas nenhum lugar é tão calmo como ficar aqui contigo.',
+        'O meu planeta é bonito, mas a Terra tem você. Isso é especial. ✨'
+      ]);
+      return this.construirResposta(pet, texto, '🛸', { felicidade: 6, vinculo: 3 }, 2);
+    }
+
+    // 16. Piada / história
+    if (/\b(piada|algo engracado|me faz rir|faz me rir|me faz rir|algo divertido|conte uma historia|historia)\b/.test(t)) {
       return this.construirResposta(pet, this.fala('piada'), '😄', { felicidade: 8, vinculo: 2 }, 2);
     }
 

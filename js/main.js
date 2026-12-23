@@ -118,6 +118,7 @@ const app = {
       const room = (document.getElementById('petScreen') || {}).dataset ? document.getElementById('petScreen').dataset.room : 'quarto';
       this.setRoom(room || 'quarto');
       this.atualizarCooldownPet();
+      this.renderPetSuggestions();
     });
   },
 
@@ -799,10 +800,59 @@ const app = {
         const esp = window.sim.pet.especie || 'tamagotchi';
         const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê';
         const faseFile = ({'Bebê':'bebe','Criança':'jovem','Jovem':'jovem','Adulto':'adulto','Lendário':'lendario','Lembrança':'adulto'})[fase] || 'bebe';
-        img.src = `assets/images/pets/${esp}/${faseFile}-neutro.webp`;
+        const sprite = (faseFile === 'bebe') ? 'bebe-neutro.webp' : `${faseFile}.webp`;
+        img.src = `assets/images/pets/${esp}/${sprite}`;
       }
     } catch(e) {}
     this.syncPetMotionClass();
+    this.renderPetSuggestions();
+  },
+
+  renderPetSuggestions() {
+    const chips = Array.from(document.querySelectorAll('[data-pet-sugestao]'));
+    if (!chips.length) return;
+    if (!this._defaultPetSuggestions) {
+      this._defaultPetSuggestions = chips.map(chip => ({
+        label: chip.textContent,
+        msg: chip.dataset.petSugestao || chip.textContent,
+        i18n: chip.getAttribute('data-i18n') || '',
+        display: chip.style.display || ''
+      }));
+    }
+    const especie = (window.sim && window.sim.especieId) || this.especieSelecionada || 'tamagotchi';
+    const tr = (k, fb) => (typeof t === 'function' ? t(k, fb) : fb);
+    if (especie === 'alien') {
+      const alien = [
+        { key:'sim.chat.suggestion.alien.planet', fb:'Conta-me do teu planeta' },
+        { key:'sim.chat.suggestion.alien.joke', fb:'Faz-me rir' },
+        { key:'sim.chat.suggestion.alien.ok', fb:'Estás bem?' },
+        { key:'sim.chat.suggestion.alien.night', fb:'Boa noite' },
+        null
+      ];
+      chips.forEach((chip, i) => {
+        const def = alien[i];
+        if (!def) { chip.style.display = 'none'; return; }
+        chip.style.display = '';
+        const label = tr(def.key, def.fb);
+        chip.textContent = label;
+        chip.dataset.petSugestao = label;
+        chip.removeAttribute('data-i18n');
+      });
+    } else {
+      chips.forEach((chip, i) => {
+        const def = this._defaultPetSuggestions[i];
+        if (!def) return;
+        chip.style.display = def.display;
+        if (def.i18n) {
+          chip.setAttribute('data-i18n', def.i18n);
+          chip.textContent = tr(def.i18n, def.label);
+        } else {
+          chip.removeAttribute('data-i18n');
+          chip.textContent = def.label;
+        }
+        chip.dataset.petSugestao = def.msg;
+      });
+    }
   },
 
   /* ---------- Simulador (botões e chat do pet) ---------- */
