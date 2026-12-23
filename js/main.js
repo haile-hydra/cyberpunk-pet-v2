@@ -9,17 +9,147 @@ const CUSTOM_MAX = 12;
 const CUSTOM_COOLDOWN_MS = 45000;
 
 const ESTILOS_PET = {
-  cyberpunk: 'cyberpunk neon digital art, glowing neon lights, dark background, highly detailed, vibrant colors',
-  pixel: '16-bit pixel art, retro game sprite, crisp pixels, limited palette, dark background',
-  cartoon: 'cute cartoon mascot, thick outlines, vibrant colors, sticker style, dark background',
-  anime: 'anime style, studio quality, vibrant colors, detailed, dark background',
-  realista: 'photorealistic, cinematic lighting, highly detailed, dark background'
+  cyberpunk: 'cyberpunk neon digital art, glowing neon lights, highly detailed, vibrant colors',
+  pixel: '16-bit pixel art, retro game sprite, crisp pixels, limited palette',
+  cartoon: 'cute cartoon mascot, thick outlines, vibrant colors, sticker style',
+  anime: 'anime style, studio quality, vibrant colors, detailed',
+  realista: 'photorealistic, cinematic lighting, highly detailed'
 };
+
+// Fundo sólido de cor contrastante com a cor do pet, para recortar (chroma-key)
+// no navegador e virar sticker transparente, igual aos sprites principais.
+function corFundoPet(cor) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(cor || '').trim());
+  let r = 255, g = 0, b = 255;
+  if (m) { const n = parseInt(m[1], 16); r = (n >> 16) & 255; g = (n >> 8) & 255; b = n & 255; }
+  const candidatos = [
+    { nome: 'magenta', hex: '#FF00FF', rgb: [255, 0, 255] },
+    { nome: 'lime green', hex: '#00FF00', rgb: [0, 255, 0] },
+    { nome: 'pure blue', hex: '#0000FF', rgb: [0, 0, 255] }
+  ];
+  let melhor = candidatos[0], maior = -1;
+  candidatos.forEach(c => {
+    const d = (r - c.rgb[0]) ** 2 + (g - c.rgb[1]) ** 2 + (b - c.rgb[2]) ** 2;
+    if (d > maior) { maior = d; melhor = c; }
+  });
+  return melhor;
+}
 
 function montarPromptPet(descricao, estilo, cor) {
   const estiloTxt = ESTILOS_PET[estilo] || ESTILOS_PET.cyberpunk;
+  const fundo = corFundoPet(cor);
   return `A virtual pet creature: ${descricao}. Main color ${cor}. ${estiloTxt}. ` +
-    'Full body, centered, front view, game character, high quality, clean silhouette, square composition, no text, no watermark, no logo.';
+    `Isolated sticker on a solid plain ${fundo.nome} background (${fundo.hex}), flat uniform background color filling the whole image, ` +
+    'full body, centered, front view, game character, high quality, clean silhouette, square composition, ' +
+    'no scenery, no floor, no shadow, no gradient, no text, no watermark, no logo.';
+}
+
+// Remove o fundo sólido via canvas: flood-fill a partir das bordas
+// (processado em no máx. 384px, pilha tipada sem pushes duplicados),
+// feather + despill só nos pixels vizinhos do fundo removido (o interior
+// do pet nunca perde alpha), recorte da caixa do personagem e saída em
+// no máx. 256px como dataURL (quota do localStorage; persiste offline).
+// Retorna null se falhar.
+async function removerFundoImagem(blob, fundoHex) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const escala = Math.min(1, 384 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * escala));
+    const h = Math.max(1, Math.round(bmp.height * escala));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(fundoHex || ''));
+    const alvo = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : null;
+    // Cor de fundo real: média dos cantos (o gerador nem sempre acerta o hex).
+    const cantos = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+    const fundo = [0, 0, 0];
+    cantos.forEach(([x, y]) => { const i = (y * w + x) * 4; fundo[0] += d[i] / 4; fundo[1] += d[i + 1] / 4; fundo[2] += d[i + 2] / 4; });
+    if (alvo) { fundo[0] = (fundo[0] + alvo[0]) / 2; fundo[1] = (fundo[1] + alvo[1]) / 2; fundo[2] = (fundo[2] + alvo[2]) / 2; }
+    const dist = (i) => Math.hypot(d[i] - fundo[0], d[i + 1] - fundo[1], d[i + 2] - fundo[2]);
+    const TOL = 90, FEATHER = 70;
+    // estado: 0 = não visto, 1 = na pilha/visitado, 2 = fundo removido.
+    const estado = new Uint8Array(w * h);
+    const pilha = new Int32Array(w * h);
+    let sp = 0;
+    const empurrar = (pos) => { if (!estado[pos]) { estado[pos] = 1; pilha[sp++] = pos; } };
+    for (let x = 0; x < w; x++) { empurrar(x); empurrar((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { empurrar(y * w); empurrar(y * w + w - 1); }
+    let removidos = 0;
+    while (sp > 0) {
+      const pos = pilha[--sp];
+      const i = pos * 4;
+      if (dist(i) > TOL) continue;
+      estado[pos] = 2;
+      d[i + 3] = 0; removidos++;
+      const x = pos % w, y = (pos / w) | 0;
+      if (x > 0) empurrar(pos - 1);
+      if (x < w - 1) empurrar(pos + 1);
+      if (y > 0) empurrar(pos - w);
+      if (y < h - 1) empurrar(pos + w);
+    }
+    if (removidos < w * h * 0.05 || removidos > w * h * 0.97) return null;
+    // Feather + despill apenas na borda: pixel do pet vizinho de fundo
+    // removido. Interior com cor parecida com o fundo fica intacto.
+    const minFundo = Math.min(fundo[0], fundo[1], fundo[2]);
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let pos = 0; pos < w * h; pos++) {
+      if (estado[pos] === 2) continue;
+      const i = pos * 4;
+      const x = pos % w, y = (pos / w) | 0;
+      const naBorda = (x > 0 && estado[pos - 1] === 2) || (x < w - 1 && estado[pos + 1] === 2)
+        || (y > 0 && estado[pos - w] === 2) || (y < h - 1 && estado[pos + w] === 2);
+      if (naBorda) {
+        const dd = dist(i);
+        if (dd < TOL + FEATHER) {
+          const t = Math.max(0, (dd - TOL) / FEATHER);
+          d[i + 3] = Math.round(d[i + 3] * t);
+          const spill = 1 - t;
+          for (let c = 0; c < 3; c++) {
+            const excesso = fundo[c] - minFundo;
+            if (excesso > 40) d[i + c] = Math.max(0, Math.round(d[i + c] - excesso * spill * 0.6 * (d[i + c] / 255)));
+          }
+        }
+      }
+      if (d[i + 3] > 12) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) return null;
+    ctx.putImageData(img, 0, 0);
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const saida = document.createElement('canvas');
+    const f = Math.min(1, 256 / Math.max(cw, ch));
+    saida.width = Math.max(1, Math.round(cw * f));
+    saida.height = Math.max(1, Math.round(ch * f));
+    saida.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, saida.width, saida.height);
+    const webp = saida.toDataURL('image/webp', 0.88);
+    return webp.startsWith('data:image/webp') ? webp : saida.toDataURL('image/png');
+  } catch (e) {
+    return null;
+  }
+}
+
+// Converte a imagem original para dataURL reduzida (máx. 256px). Usado
+// quando o recorte falha e não há URL persistente (ex.: Nano Banana,
+// cujo blob: URL morre no reload).
+async function imagemParaDataURL(blob) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const f = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bmp.width * f));
+    canvas.height = Math.max(1, Math.round(bmp.height * f));
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const webp = canvas.toDataURL('image/webp', 0.85);
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
+  } catch (e) {
+    return null;
+  }
 }
 
 const app = {
@@ -141,7 +271,13 @@ const app = {
     try {
       localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(this.customPets));
     } catch (e) {
-      ui.mostrarNotificacao(typeof t==='function'?t('msg.saveFail'):'Não foi possível salvar o pet no navegador.', 'erro');
+      // Quota estourada: tenta de novo sem os prompts (imagens já são 256px).
+      try {
+        const enxutos = this.customPets.map(({ prompt, ...resto }) => resto);
+        localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(enxutos));
+      } catch (e2) {
+        ui.mostrarNotificacao(typeof t==='function'?t('msg.saveFail'):'Não foi possível salvar o pet no navegador.', 'erro');
+      }
     }
   },
 
@@ -593,13 +729,57 @@ const app = {
 
       if (this._previewUrl) URL.revokeObjectURL(this._previewUrl);
       this._previewUrl = URL.createObjectURL(blob);
-      img.src = this._previewUrl;
+      // Recorta o fundo sólido: sticker transparente salvo como dataURL.
+      const fundo = corFundoPet(cor);
+      const recortada = await removerFundoImagem(blob, fundo.hex);
+      // Sem recorte e sem URL persistente (Nano Banana): guarda o original
+      // como dataURL reduzida, senão o blob: URL morre no reload.
+      const originalDataUrl = (!recortada && !finalUrl) ? await imagemParaDataURL(blob) : null;
+      img.src = recortada || this._previewUrl;
       img.hidden = false;
       if (typeof img.decode === 'function') await img.decode().catch(() => {});
       if (placeholder) placeholder.hidden = true;
       if (actions) actions.hidden = false;
-      this._petGerado = { imagem: finalUrl || this._previewUrl, prompt, seed, estilo, cor, descricao };
-      status.textContent = typeof t==='function'?t('msg.genDone'):'Imagem gerada!';
+      this._petGerado = {
+        imagem: recortada || finalUrl || originalDataUrl || this._previewUrl,
+        imagemOriginal: finalUrl || originalDataUrl || this._previewUrl,
+        fundoRemovido: !!recortada,
+        prompt, seed, estilo, cor, descricao
+      };
+      // Prévia antes/depois acessível: clique, Enter ou Espaço alterna
+      // original <-> recortada, com aria-label localizado.
+      if (recortada) {
+        let mostrandoOriginal = false;
+        const alternar = () => {
+          mostrandoOriginal = !mostrandoOriginal;
+          img.src = mostrandoOriginal ? this._previewUrl : recortada;
+          const rotulo = typeof t==='function' ? t(mostrandoOriginal ? 'msg.viewCut' : 'msg.viewOriginal') : 'Toque para ver o original';
+          img.title = rotulo;
+          img.setAttribute('aria-label', rotulo);
+          img.setAttribute('aria-pressed', String(mostrandoOriginal));
+        };
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-pressed', 'false');
+        const rotuloInicial = typeof t==='function' ? t('msg.viewOriginal') : 'Toque para ver o original';
+        img.title = rotuloInicial;
+        img.setAttribute('aria-label', rotuloInicial);
+        img.onclick = alternar;
+        img.onkeydown = (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); alternar(); }
+        };
+      } else {
+        img.title = '';
+        img.onclick = null;
+        img.onkeydown = null;
+        img.removeAttribute('tabindex');
+        img.removeAttribute('role');
+        img.removeAttribute('aria-label');
+        img.removeAttribute('aria-pressed');
+      }
+      status.textContent = recortada
+        ? (typeof t==='function'?t('msg.genDoneCut'):'Imagem gerada e fundo removido! Toque nela para ver o original.')
+        : (typeof t==='function'?t('msg.genDone'):'Imagem gerada!');
       status.className = 'custom-pet-status ok';
       if (inputNome && !inputNome.value.trim()) {
         const sugestao = descricao.split(/[,.;]/)[0].trim().split(/\s+/).slice(0, 2).join(' ');
@@ -713,9 +893,10 @@ const app = {
       cor,
       corSec: cor,
       desc: descricao,
-      personalidade: (typeof I18N!=='undefined' && I18N.lang==='en') ? 'custom, unique and full of style' : (typeof I18N!=='undefined' && I18N.lang==='es-ES') ? 'personalizado, único y con mucho estilo' : (typeof I18N!=='undefined' && I18N.lang==='fil') ? 'custom, kakaiba, at punong-puno ng style' : 'personalizado, único e cheio de estilo',
+      personalidade: ((typeof I18N!=='undefined' && I18N.lang==='en') ? 'unique, created by you: ' : (typeof I18N!=='undefined' && I18N.lang==='es-ES') ? 'único, creado por ti: ' : (typeof I18N!=='undefined' && I18N.lang==='fil') ? 'kakaiba, ginawa mo: ' : 'único, criado por você: ') + descricao.slice(0, 80),
       tracos: { fome: 1, felicidade: 1, energia: 1, higiene: 1, brincar: 1.1, dormir: 1 },
       imagem: this._petGerado.imagem,
+      fundoRemovido: !!this._petGerado.fundoRemovido,
       prompt: this._petGerado.prompt,
       criadoEm: Date.now()
     };
@@ -800,10 +981,15 @@ const app = {
       const img = document.getElementById('topbarPetImg');
       if (img && window.sim && window.sim.pet) {
         const esp = window.sim.pet.especie || 'tamagotchi';
-        const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê';
-        const faseFile = ({'Bebê':'bebe','Criança':'jovem','Jovem':'jovem','Adulto':'adulto','Lendário':'lendario','Lembrança':'adulto'})[fase] || 'bebe';
-        const sprite = (faseFile === 'bebe') ? 'bebe-neutro.webp' : `${faseFile}.webp`;
-        img.src = `assets/images/pets/${esp}/${sprite}`;
+        const def = (typeof ESPECIES !== 'undefined') ? ESPECIES[esp] : null;
+        if (def && def.custom && def.imagem) {
+          img.src = def.imagem;
+        } else {
+          const fase = window.sim.pet.getFase ? window.sim.pet.getFase() : 'Bebê';
+          const faseFile = ({'Bebê':'bebe','Criança':'jovem','Jovem':'jovem','Adulto':'adulto','Lendário':'lendario','Lembrança':'adulto'})[fase] || 'bebe';
+          const sprite = (faseFile === 'bebe') ? 'bebe-neutro.webp' : `${faseFile}.webp`;
+          img.src = `assets/images/pets/${esp}/${sprite}`;
+        }
       }
     } catch(e) {}
     this.syncPetMotionClass();
@@ -825,9 +1011,9 @@ const app = {
     const tr = (k, fb) => (typeof t === 'function' ? t(k, fb) : fb);
     if (especie === 'alien') {
       const alien = [
-        { key:'sim.chat.suggestion.alien.planet', fb:'Conta-me do teu planeta' },
-        { key:'sim.chat.suggestion.alien.joke', fb:'Faz-me rir' },
-        { key:'sim.chat.suggestion.alien.ok', fb:'Estás bem?' },
+        { key:'sim.chat.suggestion.alien.planet', fb:'Me conta do seu planeta' },
+        { key:'sim.chat.suggestion.alien.joke', fb:'Me faz rir' },
+        { key:'sim.chat.suggestion.alien.ok', fb:'Você está bem?' },
         { key:'sim.chat.suggestion.alien.night', fb:'Boa noite' },
         null
       ];

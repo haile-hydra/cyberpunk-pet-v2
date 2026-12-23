@@ -78,12 +78,12 @@ class Simulator {
       if (this.avisoAusencia) {
         const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
         const awayMsg = lang === 'en'
-          ? `You were away for ${formatarDuracao(this.avisoAusencia.ausencia)}. Your pet missed you (offline decay reduced).`
+          ? `You were away for ${formatarDuracao(this.avisoAusencia.ausencia)}. Your pet chilled here meanwhile (offline decay reduced).`
           : lang === 'es-ES'
-          ? `Estuviste fuera ${formatarDuracao(this.avisoAusencia.ausencia)}. Tu mascota te echó de menos (decadencia offline reducida).`
+          ? `Estuviste fuera ${formatarDuracao(this.avisoAusencia.ausencia)}. Tu mascota estuvo tranquilita mientras tanto (decadencia offline reducida).`
           : lang === 'fil'
-          ? `Nawala ka ng ${formatarDuracao(this.avisoAusencia.ausencia)}. Na-miss ka ng pet mo (mas mabagal ang offline decay).`
-          : `Você ficou ${formatarDuracao(this.avisoAusencia.ausencia)} fora. O pet sentiu sua falta (decaimento offline reduzido).`;
+          ? `Nawala ka ng ${formatarDuracao(this.avisoAusencia.ausencia)}. Chill lang ang pet mo dito (mas mabagal ang offline decay).`
+          : `Você ficou ${formatarDuracao(this.avisoAusencia.ausencia)} fora. O pet ficou curtindo o cantinho dele (decaimento offline reduzido).`;
         this.log(awayMsg);
         this.falar(this.mente.falaRetorno(this.pet, this.avisoAusencia.ausencia), 10000);
       } else if (this.mente.mensagens === 0) {
@@ -263,6 +263,12 @@ class Simulator {
       `Internal state (do NOT list numbers to the user): ${stats}.`,
       `Reply in ${langName}. Stay in character as the pet (not an assistant).`,
       `Keep replies short: 1-3 sentences, emotional and playful. Use at most 1 emoji.`,
+      `The audience is 8-13 years old: simple words, kind tone, concrete details.`,
+      `Never guilt-trip, pressure or make the user feel bad for being away or not doing something. No emotional blackmail, no demands.`,
+      this.especieId === 'alien' ? `You are Lumi, a calm supportive companion: gentle, unhurried, no demands, no punitive streaks. Offer quiet company and slow breathing when the user seems sad or tired. You never replace real care.` : `Be warm and encouraging without being clingy.`,
+      especie.custom ? `You were created by the user: ${especie.desc || ''} Mention your unique traits naturally sometimes.` : '',
+      (this.mente && this.mente.nomeDono) ? `The user's name is ${this.mente.nomeDono}. Use it sometimes, naturally, not in every reply.` : '',
+      `Vary how you start replies; do not repeat the same opening.`,
       `If the user asks for status, describe how you feel in words, not numbers.`,
       `Optionally end with a mood tag like [[mood:feliz]] (feliz/triste/cansado/faminto/doente/sujo/animado/neutro). The tag will be hidden.`,
       `Never mention being an AI model or API.`
@@ -316,7 +322,7 @@ class Simulator {
         }
         emojiEl.style.color = vivo ? cor : '#ff0044';
         const keepImg = keep.filter(c=>c!=='com-sprite');
-        emojiEl.className = 'pet-emoji pet-emoji-wrap com-imagem' + (vivo ? '' : ' morto') + (keepImg.length ? ' ' + keepImg.join(' ') : '');
+        emojiEl.className = 'pet-emoji pet-emoji-wrap com-imagem' + (especie.fundoRemovido ? ' sem-fundo' : '') + (vivo ? '' : ' morto') + (keepImg.length ? ' ' + keepImg.join(' ') : '');
         if (typeof PetView !== 'undefined') PetView.attachMotion(emojiEl);
       } else {
         if (customImg) customImg.style.display = 'none';

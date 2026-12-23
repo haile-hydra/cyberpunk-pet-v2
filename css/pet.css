@@ -643,7 +643,17 @@ html.reduce-motion .pet-emoji-wrap.sleeping .pet-emoji-img,
 html.reduce-motion .pet-emoji-wrap.sleeping #petSvgWrap,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-sprite,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-emoji-img,
-html.reduce-motion .pet-emoji-wrap.bounce #petSvgWrap { animation: none !important; }
+html.reduce-motion .pet-emoji-wrap.bounce #petSvgWrap,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-comer .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-limpar .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-remedio .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-dormir .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-carinho .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-imagem.acao-brincar .pet-emoji-img,
+html.reduce-motion .pet-emoji-wrap.com-sprite.acao-comer .pet-sprite,
+html.reduce-motion .pet-emoji-wrap.com-sprite.acao-brincar .pet-sprite,
+html.reduce-motion .pet-emoji-wrap.com-sprite.acao-limpar .pet-sprite,
+html.reduce-motion .pet-emoji-wrap.com-sprite.acao-carinho .pet-sprite { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .pet-emoji-wrap.moving .pet-sprite,
   .pet-emoji-wrap.moving .pet-emoji-img,
@@ -654,4 +664,45 @@ html.reduce-motion .pet-emoji-wrap.bounce #petSvgWrap { animation: none !importa
   .pet-emoji-wrap.bounce .pet-sprite,
   .pet-emoji-wrap.bounce .pet-emoji-img,
   .pet-emoji-wrap.bounce #petSvgWrap { animation: none !important; }
+}
+
+
+/* ---- Pet personalizado recortado (sticker transparente) ---- */
+.pet-emoji-wrap.com-imagem.sem-fundo .pet-emoji-img {
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Escala por fase: bebê menor, lendário maior (simula crescimento). */
+.pet-emoji-wrap.com-imagem[data-phase="bebe"] .pet-emoji-img { scale: calc(var(--img-dir, 1) * 0.82) 0.82; }
+.pet-emoji-wrap.com-imagem[data-phase="jovem"] .pet-emoji-img { scale: calc(var(--img-dir, 1) * 0.92) 0.92; }
+.pet-emoji-wrap.com-imagem[data-phase="adulto"] .pet-emoji-img { scale: var(--img-dir, 1) 1; }
+.pet-emoji-wrap.com-imagem[data-phase="lendario"] .pet-emoji-img { scale: calc(var(--img-dir, 1) * 1.08) 1.08; }
+/* Filtros de humor na imagem personalizada. */
+.pet-emoji-wrap.com-imagem.mood-feliz .pet-emoji-img { filter: saturate(1.18) brightness(1.05) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+.pet-emoji-wrap.com-imagem.mood-triste .pet-emoji-img { filter: saturate(0.65) brightness(0.94) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+.pet-emoji-wrap.com-imagem.mood-doente .pet-emoji-img { filter: saturate(0.7) hue-rotate(-18deg) brightness(0.95) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+.pet-emoji-wrap.com-imagem.mood-sujo .pet-emoji-img { filter: sepia(0.45) saturate(0.8) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+.pet-emoji-wrap.com-imagem.mood-cansado .pet-emoji-img,
+.pet-emoji-wrap.com-imagem.mood-dormindo .pet-emoji-img { filter: brightness(0.88) saturate(0.85) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+.pet-emoji-wrap.com-imagem.mood-faminto .pet-emoji-img { filter: saturate(0.85) brightness(0.97) drop-shadow(0 16px 26px rgba(0,0,0,0.5)); }
+/* Reações de ação na imagem personalizada (espelham o rig dos sprites). */
+.pet-emoji-wrap.com-imagem.acao-comer .pet-emoji-img { animation: imgEat 0.55s ease-in-out infinite !important; }
+.pet-emoji-wrap.com-imagem.acao-limpar .pet-emoji-img { animation: imgShake 0.32s ease-in-out infinite !important; }
+.pet-emoji-wrap.com-imagem.acao-remedio .pet-emoji-img { animation: imgTremble 0.16s linear infinite !important; }
+.pet-emoji-wrap.com-imagem.acao-dormir .pet-emoji-img { animation: imgSleepTilt 3.6s ease-in-out infinite !important; }
+.pet-emoji-wrap.com-imagem.acao-carinho .pet-emoji-img { animation: imgWiggle 0.6s ease-in-out infinite !important; }
+.pet-emoji-wrap.com-imagem.acao-brincar .pet-emoji-img { animation: imgJump 0.72s cubic-bezier(.3,.7,.3,1) infinite !important; }
+@keyframes imgEat { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(7deg) translateY(5px) scale(1.02); } }
+@keyframes imgShake { 0%, 100% { transform: rotate(-4deg) translateX(-3px); } 50% { transform: rotate(4deg) translateX(3px); } }
+@keyframes imgTremble { 0%, 100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(-2px) rotate(-1.5deg); } 75% { transform: translateX(2px) rotate(1.5deg); } }
+@keyframes imgSleepTilt { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(0.99); } 50% { transform: rotate(8deg) translateY(6px) scale(0.975); } }
+@keyframes imgWiggle { 0%, 100% { transform: rotate(-3deg) scale(1.02); } 50% { transform: rotate(3deg) scale(1.05) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pet-emoji-wrap.com-imagem.acao-comer .pet-emoji-img,
+  .pet-emoji-wrap.com-imagem.acao-limpar .pet-emoji-img,
+  .pet-emoji-wrap.com-imagem.acao-remedio .pet-emoji-img,
+  .pet-emoji-wrap.com-imagem.acao-dormir .pet-emoji-img,
+  .pet-emoji-wrap.com-imagem.acao-carinho .pet-emoji-img,
+  .pet-emoji-wrap.com-imagem.acao-brincar .pet-emoji-img { animation: none !important; }
 }

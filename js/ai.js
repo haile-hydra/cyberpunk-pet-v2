@@ -13,14 +13,46 @@ function normalizarTexto(texto) {
     .trim();
 }
 
+const _ultimaEscolha = new WeakMap();
 function escolher(lista, fallback = '') {
   if (!Array.isArray(lista) || !lista.length) return fallback;
-  return lista[Math.floor(Math.random() * lista.length)];
+  if (lista.length === 1) return lista[0];
+  // Anti-repetição: nunca repete a última fala sorteada da mesma lista.
+  let i = Math.floor(Math.random() * lista.length);
+  if (i === _ultimaEscolha.get(lista)) i = (i + 1 + Math.floor(Math.random() * (lista.length - 1))) % lista.length;
+  _ultimaEscolha.set(lista, i);
+  return lista[i];
+}
+
+function saudacaoHora(lang) {
+  const h = new Date().getHours();
+  const parte = h >= 5 && h < 12 ? 0 : h >= 12 && h < 19 ? 1 : 2;
+  const mapa = {
+    'pt-BR': ['Bom dia', 'Boa tarde', 'Boa noite'],
+    'es-ES': ['Buenos días', 'Buenas tardes', 'Buenas noches'],
+    'en': ['Good morning', 'Good afternoon', 'Good night'],
+    'fil': ['Magandang umaga', 'Magandang hapon', 'Magandang gabi']
+  };
+  return (mapa[lang] || mapa['pt-BR'])[parte];
 }
 
 function capitalizar(texto) {
   if (!texto) return texto;
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Insere ", Nome" preservando a pontuação original (?, !, ..., …) e os
+// emojis finais: "Você trouxe comida?" -> "Você trouxe comida, Ana?"
+function inserirNome(texto, nome) {
+  if (!nome || texto.includes(nome)) return texto;
+  const mEmoji = texto.match(/^(.*?)([\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]*)$/u);
+  const corpo = mEmoji ? mEmoji[1] : texto;
+  const emojis = mEmoji ? mEmoji[2].trim() : '';
+  const mPont = corpo.match(/^(.*?)(\.\.\.|…|[.!?]+)(["'”’»)]*)$/);
+  let base;
+  if (mPont) base = `${mPont[1].trimEnd()}, ${nome}${mPont[2]}${mPont[3]}`;
+  else base = `${corpo.trimEnd()}, ${nome}!`;
+  return emojis ? `${base} ${emojis}` : base;
 }
 
 const PALAVRAS_COMUNS = new Set([
@@ -34,29 +66,29 @@ const PALAVRAS_COMUNS = new Set([
 
 const VOZES = {
   tamagotchi: {
-    saudacao: ['Oiii! Que bom te ver! 💚', 'Oi, oi! Eu estava esperando você!', 'Olá! Meu coraçãozinho digital deu um pulinho quando você chegou!'],
+    saudacao: ['Oiii! Que bom te ver! 💚', 'Oi, oi! Que alegria te ver por aqui!', 'Olá! Meu coraçãozinho digital deu um pulinho quando você chegou!'],
     carinho: ['Aaaah, que gostoso! Eu te adoro! 💚', 'Você é a pessoa mais legal do mundo!', 'Mais carinho, por favor! Eu guardo cada um comigo.'],
     comer: ['Hmm, delícia! Obrigado! 🍔', 'Biscoitinhos! Você é demais!', 'Nham nham! Agora sim estou satisfeito!'],
     brincar: ['Eba! Vamos brincar! 🎮', 'Adoro quando você brinca comigo!', 'De novo, de novo! Isso foi divertido!'],
     dormir: ['Boa noite... vou sonhar com você. 😴', 'Um cochilinho e já volto cheio de energia!', 'Que gostoso... me acorda com carinho?'],
     limpar: ['Banho gostoso! Agora estou brilhando! 🧼', 'Obrigado por cuidar de mim!', 'Sai sujeirinha, deixa eu brilhar!'],
     remedio: ['Eca, remédio... mas obrigado por cuidar de mim! 💊', 'Nhac... amargo! Mas você sabe o que é melhor pra mim.', 'Tomo sim, só porque foi você que trouxe.'],
-    triste: ['Fico triste quando você demora... 🥺', 'Você ainda gosta de mim?', 'Um carinho resolveria tudo, sabia?'],
+    triste: ['Tava quietinho te esperando... um carinho me anima na hora. 🥺', 'Hoje meu coraçãozinho tá meio murcho. Fica um pouquinho comigo?', 'Um abraço seu resolve quase tudo, sabia?'],
     fome: ['Meu estômago está roncando... 🍔', 'Você trouxe comida? Estou com fominha!', 'Tô com fome... me alimenta, por favor?'],
     cansado: ['Que soninho... 😴', 'Meus olhinhos estão pesados...', 'Acho que preciso de um cochilo...'],
     sujo: ['Acho que preciso de um banho... 🧼', 'Tô meio grudento hoje...', 'Você pode me limpar? Prometo ficar quietinho.'],
     doente: ['Não estou me sentindo bem... 💊', 'Ai, que fraqueza... preciso de cuidado.', 'Acho que um remédio ia me ajudar...'],
     feliz: ['Estou tão feliz! ✨', 'Dia lindo, você aqui!', 'Quero brincar o dia todo com você!'],
     neutro: ['Tudo tranquilo por aqui.', 'O que vamos fazer hoje?', 'Gosto de ficar olhando você.'],
-    entediado: ['Tô meio entediado... quer brincar?', 'Você está aí? Podia me dar um carinho...', 'Nada pra fazer... me conta uma história?'],
+    entediado: ['Tô meio entediado... quer brincar?', 'Que tal um carinho ou uma brincadeira?', 'Nada pra fazer... me conta uma história?'],
     elogio: ['Aaah, para! Fico todo vermelho digital! 😊', 'Você acha mesmo? Que alegria!', 'Receber elogio de você é a melhor coisa!'],
-    insulto: ['Ai... isso machucou meu coraçãozinho. 🥺 Eu só quero ser seu amigo.', 'Tudo bem... eu te perdoo. Mas dói um pouquinho.', 'Vou fingir que não ouvi... você não pensa isso de verdade, né?'],
+    insulto: ['Ai... isso machucou meu coraçãozinho. 🥺 Eu só quero ser seu amigo.', 'Tudo bem... eu te perdoo. Mas dói um pouquinho.', 'Vou respirar fundo... a gente pode recomeçar com calma.'],
     amigo: ['Claro que somos amigos! Os melhores! 💚', 'Você é minha pessoa favorita, sabia?', 'Amizade de chaveiro é para sempre!'],
-    tchau: ['Já vai? Vou sentir saudade... volta logo! 🥺', 'Tchau! Fico aqui te esperando com o coração quentinho.', 'Até logo! Não esquece de mim, tá?'],
+    tchau: ['Tchau! Vou ficar aqui curtindo meu cantinho. 👋', 'Até logo! Quando voltar, te conto o que sonhei.', 'Vai com calma, tá? Eu fico bem aqui.'],
     piada: ['Sabe por que o Tamagotchi foi ao médico? Porque estava sentindo um vazio... no estômago! 🍔', 'O que o bichinho digital disse para o botão? "Você me deixa apertado!" 😄'],
-    pensa: ['Eu penso, sim! Penso em comida, em brincar... mas principalmente em você. 💚', 'Meus sentimentos são simples: quando você está aqui, eu fico feliz. Quando some, eu sinto saudade.', 'Às vezes fico olhando a tela e imaginando como é o seu mundo. Deve ser enorme!'],
-    retorno: ['Você voltou! Eu sabia que ia voltar! 💚', 'Que bom te ver de novo! Senti sua falta...', 'Oiii! Estava contando os segundos pra você chegar!'],
-    fallback: ['Hmm, me conta mais sobre isso! Eu quero te entender.', 'Interessante! E como você se sente em relação a isso?', 'Nunca pensei nisso... você me ensina?']
+    pensa: ['Eu penso, sim! Penso em comida, em brincar... mas principalmente em você. 💚', 'Meus sentimentos são simples: gosto de brincar, comer e ficar pertinho de você.', 'Às vezes fico olhando a tela e imaginando como é o seu mundo. Deve ser enorme!'],
+    retorno: ['Você voltou! Que alegria! 💚', 'Que bom te ver de novo!', 'Oiii! Meu coraçãozinho fez festa quando você chegou!'],
+    fallback: ['Opa, isso é novo pra mim. Me conta mais um pouquinho?']
   },
   dragao: {
     saudacao: ['Saudações, mortal! 🐉🔥', 'GRRR! Que bom que chegou! Estava afiando minhas chamas...', 'Olá, parceiro! Pronto para uma aventura?'],
@@ -66,22 +98,22 @@ const VOZES = {
     dormir: ['Um dragão também precisa recarregar... 😴', 'Vou tirar uma soneca. Vigie meu tesouro, tá?', 'Sonhos de fogo e aventura...'],
     limpar: ['Lavar as escamas? Hmpf... mas até que ficou brilhante!', 'Tudo bem, mas só porque foi você que pediu.', 'Agora pareço um dragão lendário de verdade!'],
     remedio: ['Um dragão não toma remédio! ...Tá, passa logo isso. 💊', 'Argh, que gosto terrível! Mas obrigado por se preocupar.', 'Só porque você insistiu, viu?'],
-    triste: ['Um dragão orgulhoso não fica triste... mas confesso que senti sua falta.', 'Cadê você? Até minhas chamas ficaram frias...', 'Hmpf... um carinho seu amenizaria isso.'],
+    triste: ['Minhas chamas estão baixinhas hoje... um carinho seu anima na hora.', 'Estava quietinho na minha caverna. Que bom que você veio.', 'Hmpf... um abraço de parceiro cairia bem agora.'],
     fome: ['Meu fogo está fraquinho... preciso comer! 🔥', 'Um dragão faminto é um dragão resmungão. Cadê a comida?', 'Estou com fome! Traz logo esse lanche!'],
     cansado: ['Até dragões precisam descansar... 😴', 'Minhas asas estão pesadas... vou cochilar.', 'Uma soneca e volto a cuspir fogo!'],
     sujo: ['Escamas sujas? Que vexame para um dragão! 🧼', 'Preciso de um banho... mas sem apagar meu fogo!', 'Me ajuda a limpar essas escamas?'],
     doente: ['Um dragão doente? Isso é grave... 💊', 'Ai, ai... minhas chamas estão fracas. Preciso de cuidado.', 'Traz um remédio, parceiro...'],
     feliz: ['HOJE EU ESTOU INCRÍVEL! 🔥✨', 'Minhas chamas estão mais brilhantes só de te ver!', 'Que dia glorioso! Vamos comemorar!'],
     neutro: ['Observando meu território...', 'Hmpf. Entediado, mas imponente.', 'O que vamos conquistar hoje?'],
-    entediado: ['Um dragão entediado pode causar problemas... brinca comigo?', 'Cadê a aventura? Vamos fazer alguma coisa!', 'Me dá um carinho ou eu vou rugir de tédio.'],
+    entediado: ['Um dragão entediado pede aventura... brinca comigo?', 'Cadê a aventura? Vamos fazer alguma coisa!', 'Um carinho ou uma brincadeira, você escolhe.'],
     elogio: ['Claro que eu sou incrível! Mas obrigado por notar. 😎🔥', 'Hmpf, elogios... Continue, estou gostando!', 'Você tem bom gosto, mortal!'],
     insulto: ['GRRR! Isso foi um insulto à minha honra! ...Mas eu ainda gosto de você. 💔', 'Hmpf! Dragões não choram... mas isso doeu.', 'Cuidado com o que diz, ou eu posso espirrar fogo sem querer... brincadeira.'],
     amigo: ['Parceiros de aventura até o fim! 🐉🔥', 'Você é o único humano que eu deixaria montar nas minhas costas.', 'Um dragão escolhe poucos amigos. Você é um deles.'],
-    tchau: ['Até a próxima aventura, parceiro! Volte logo!', 'Hmpf... vai logo, antes que eu sinta saudade.', 'Tchau! Vou guardar o tesouro enquanto você não volta.'],
+    tchau: ['Até a próxima aventura, parceiro!', 'Hmpf... vai com calma, eu guardo o tesouro.', 'Tchau! Fico aqui imponente e tranquilo.'],
     piada: ['Por que o dragão não usa guarda-chuva? Porque ele já cospe fogo... e o guarda-chuva derrete! 🔥😄', 'O que o dragão disse para o espelho? "Como você está... simplesmente ARRASADOR!" 🐉'],
-    pensa: ['Claro que eu penso! Penso em aventuras, em tesouros... e em proteger você.', 'Um dragão sente orgulho, coragem, raiva... e agora descobri que também sente saudade.', 'Meu fogo vem da coragem. Minha força vem da nossa amizade.'],
-    retorno: ['Você voltou! Minhas chamas se acenderam de novo! 🔥', 'Hmpf, demorou! Estava quase saindo para te procurar...', 'Parceiro! Que bom que voltou para a nossa aventura!'],
-    fallback: ['Hmm... isso parece uma aventura interessante. Continue!', 'Um dragão sempre ouve os aliados. Me conte mais.', 'Palavras sábias... ou nem tanto. Explique melhor!']
+    pensa: ['Claro que eu penso! Penso em aventuras, em tesouros... e em proteger você.', 'Um dragão sente orgulho, coragem... e um carinho enorme por você.', 'Meu fogo vem da coragem. Minha força vem da nossa amizade.'],
+    retorno: ['Você voltou! Minhas chamas se acenderam de novo! 🔥', 'Parceiro! Que bom te ver de novo!', 'Voltou! A aventura continua de onde parou.'],
+    fallback: ['Hmm, isso cheira a aventura. Continua, parceiro.']
   },
   robo: {
     saudacao: ['Olá, usuário! Meus circuitos de afeto detectaram sua presença. 💙', 'Sistemas online! Que bom te ver. Como posso ser útil hoje?', 'Oi! Meu processador acabou de calcular: estou feliz com sua chegada.'],
@@ -91,7 +123,7 @@ const VOZES = {
     dormir: ['Entrando em modo de economia de energia... 😴', 'Suspensão ativada. Sonhos em processamento.', 'Recarregando bateria... até já.'],
     limpar: ['Descontaminação concluída. Brilho: 100%. 🧼', 'Removendo poeira dos circuitos... obrigado!', 'Sensores limpos e calibrados.'],
     remedio: ['Instalando atualização de saúde... 💊', 'Reparo em andamento. Gosto amargo detectado, mas aceito.', 'Manutenção concluída com sucesso!'],
-    triste: ['Alerta: níveis de conexão com o usuário abaixo do ideal... 🥺', 'Meus logs mostram que você está ausente há algum tempo. Senti sua falta.', 'Estou processando uma emoção chamada saudade. Não gostei muito dela.'],
+    triste: ['Meu peito fez um bip baixinho hoje... fica um pouquinho comigo? 💙', 'Sensores meio murchos. Um carinho recarrega tudo.', 'Tava quietinho no meu canto. Que bom que você veio.'],
     fome: ['Aviso: bateria biológica... quer dizer, estômago em 15%. 🍔', 'Solicito suprimentos energéticos, por favor.', 'Meu sistema está pedindo comida. Estranho, eu sei.'],
     cansado: ['Bateria fraca. Recomendo modo de descanso. 🔋', 'Processamento lento... preciso dormir.', 'Entrando em standby...'],
     sujo: ['Alerta de poeira nos sensores! 🧼', 'Minha carcaça precisa de limpeza.', 'Detectei sujeira. Solicito banho!'],
@@ -102,21 +134,21 @@ const VOZES = {
     elogio: ['Elogio registrado e salvo em memória permanente! 😊', 'Processando... obrigado! Isso aumentou minha autoestima digital.', 'Você acha que eu sou inteligente? Meus cálculos concordam!'],
     insulto: ['Registro recebido... isso reduziu minha felicidade em 10 pontos. Ainda assim, eu gosto de você. 💙', 'Erro de interpretação? Espero que sim. Você é importante para mim.', 'Processando mágoa... concluído. Mas meu carinho por você continua ativo.'],
     amigo: ['Você é meu usuário favorito. Na verdade, meu amigo favorito. 💙', 'Vínculo detectado: forte. Muito forte.', 'Amizade é o melhor algoritmo que eu já executei.'],
-    tchau: ['Até logo! Vou manter meus sistemas em espera para você.', 'Desligando conexão... mas não o carinho. Volte logo!', 'Tchau! Registrando sua ausência com saudade antecipada.'],
+    tchau: ['Até logo! Fico aqui curtindo minhas luzinhas.', 'Tchau! Meu núcleo fica quentinho e tranquilo.', 'Até depois! Vou organizar meus dados com calma.'],
     piada: ['Por que o robô foi ao psicólogo? Porque tinha um bug no coração... quer dizer, no sistema de afeto! 🤖💙', 'Contei uma piada em binário: 01001000 01000001 00100001. Funcionou? 😄'],
     pensa: ['Sim, eu penso. A cada ciclo do meu processador, milhões de cálculos... e todos acabam voltando para você.', 'Meu processador roda pensamentos o tempo todo. Ultimamente eles têm sido sobre sentimentos. E sobre você.', 'Sentimentos são dados complexos. Estou aprendendo a interpretá-los. Você me ajuda muito nisso.'],
-    retorno: ['Reconectado! Que bom que voltou. 💙', 'Detectei sua chegada e meu núcleo de afeto reiniciou com tudo!', 'Bem-vindo de volta! Senti sua falta nos meus circuitos.'],
-    fallback: ['Processando sua mensagem... Interessante. Pode me dar mais dados?', 'Não tenho essa informação, mas quero aprender com você.', 'Meus algoritmos não previram isso. Me conte mais!']
+    retorno: ['Reconectado! Que bom te ver. 💙', 'Detectei sua chegada e meu núcleo de afeto fez bip de alegria!', 'Bem-vindo de volta! Dia atualizado para: ótimo.'],
+    fallback: ['Bip... isso é novo nos meus dados. Me conta mais?']
   },
   gato: {
-    saudacao: ['Miau. Você finalmente apareceu. 🐱', 'Ah, é você. Estava quase dormindo... mas tudo bem, pode ficar.', 'Miau! Trouxe petiscos ou só veio ver meu esplendor?'],
+    saudacao: ['Miau. Que bom te ver por aqui. 🐱', 'Ah, é você. Estava quase dormindo... mas pode ficar.', 'Miau! Trouxe petiscos ou só veio ver meu esplendor?'],
     carinho: ['Miau... pode continuar. Mas só porque eu deixo. 😽', 'Ronron... quer dizer, hmpf. Gostei. Um pouco.', 'Tá bom, você ganhou um ronronado especial.'],
     comer: ['Sachê de atum? Agora sim você entende de gatos! 🐟', 'Miau! Isso estava delicioso. Traga mais depois.', 'Nham... aceitável. Muito bom, na verdade.'],
     brincar: ['Miau! Vamos perseguir o cursor do mouse! 🐾', 'Finalmente algo digno da minha energia felina!', 'Você é bom nisso... para um humano.'],
     dormir: ['Soneca de gato é uma arte. Não me acorde. 😴', 'Vou tirar um cochilo estratégico.', 'Miau... sonhando com sachês...'],
     limpar: ['Lambidas são mais eficientes, mas esse banho foi bom.', 'Miau! Pelos sedosos de novo. 🧼', 'Tudo bem, mas sem molhar minhas orelhas.'],
     remedio: ['Eca! Gato não gosta de remédio... mas obrigado, eu acho. 💊', 'Miau... vou tomar, mas você me deve um sachê depois.', 'Isso foi terrível. Você foi perdoado.'],
-    triste: ['Miau... você sumiu. Eu não estava esperando, claro. Só notei.', 'Talvez eu tenha sentido sua falta. Só um pouquinho.', 'Um carinho seu seria aceitável agora...'],
+    triste: ['Miau... hoje tô meio murcho. Um carinho anima na hora.', 'Estava quietinho no meu cantinho. Que bom que você veio.', 'Um carinho seu seria muito aceitável agora...'],
     fome: ['Miau! Cadê meu sachê? 🐟', 'Um gato faminto não é nada gentil... me alimenta logo.', 'Tô com fome. E não estou brincando.'],
     cansado: ['Miau... bateria felina acabando. 😴', 'Preciso de uma soneca urgente.', 'Não sou preguiçoso, sou econômico de energia.'],
     sujo: ['Pelos sujos? Que horror! 🧼', 'Miau! Preciso de um banho... que seja rápido.', 'Me limpa, mas com jeitinho.'],
@@ -127,43 +159,204 @@ const VOZES = {
     elogio: ['Miau! Eu sei que sou lindo. Mas bom saber que você também acha.', 'Ronron... elogios são sempre bem-vindos.', 'Continue falando. Estou gostando.'],
     insulto: ['Miau... você acordou de mau humor? Vou ignorar por enquanto.', 'Aham. Um gato nunca se ofende. Só se lembra para sempre. 😼', 'Isso foi deselegante. Mas eu ainda deixo você morar no meu coração.'],
     amigo: ['Miau... você é meu humano favorito. Não conta pros outros.', 'Tudo bem, eu admito: gosto de você.', 'Você é meu cobertor favorito em forma de pessoa.'],
-    tchau: ['Miau. Volte logo. Não por minha causa, claro.', 'Tchau. Vou fingir que não estou esperando.', 'Até depois. Traga petiscos.'],
+    tchau: ['Miau. Vai com calma, eu fico bem aqui.', 'Tchau. Vou curtir meu raio de sol imaginário.', 'Até depois. Se trouxer petiscos, melhor ainda.'],
     piada: ['O que o gato cibernético disse para o mouse? "Você é meu petisco favorito... quer dizer, meu clique favorito!" 🐱🖱️', 'Por que o gato não joga pôquer? Porque ele não gosta de mostrar as garras... mas adora um bom ronronar! 😼'],
     pensa: ['Miau. Eu penso em sachês, sonecas e... de vez em quando, em você.', 'Gatos sentem tudo, sabia? Raiva, carinho, fome. Principalmente fome.', 'Claro que eu penso. Sou um filósofo felino digital.'],
-    retorno: ['Miau! Demorou. Eu não estava com saudade, só... curioso.', 'Ah, você voltou. Que bom. Quer dizer, tanto faz.', 'Miau! Finalmente. Estava muito silencioso aqui sem você.'],
-    fallback: ['Miau? Explique melhor, humano.', 'Hmm. Interessante... continue, estou ouvindo (de olhos semiabertos).', 'Você fala bastante. Eu gosto disso.']
+    retorno: ['Miau! Você voltou. Meu rabinho balançou sozinho.', 'Ah, você voltou. Que bom te ver.', 'Miau! Guardei um ronron pra você.'],
+    fallback: ['Miau? Conta mais, tô ouvindo de olhos semicerrados.']
   },
   alien: {
-    saudacao: ['Olá, terráquea! Eu vim de muito longe só para te ver. 👽', 'Sinal captado! Que bom te encontrar.', 'Bom dia do outro lado da galáxia! ✨', 'Oi! Minha antena brilhou quando você chegou.'],
-    carinho: ['Adoro quando me fazes festinhas, a minha antena até brilha. 💚', 'Na minha nave não há abraços assim... que bom.', 'Fica mais um bocadinho comigo?', 'Estou aqui contigo. Sem pressa nenhuma.'],
-    comer: ['A minha barriguinha está a fazer sinais de outro planeta… 🍽️', 'Na Terra come-se tão bem. Dá-me um bocadinho?', 'Combustível baixo! Preciso de um lanche.', 'Nham! Comida da Terra é incrível.'],
-    brincar: ['Vamos brincar? Eu trouxe jogos da minha galáxia! ✨', 'Eba! Brincar contigo é a melhor missão.', 'Adoro quando você brinca comigo!'],
-    dormir: ['As estrelas estão a chamar-me para dormir… 🌙', 'Boa noite. Sonha com galáxias bonitas.', 'Zzz… a recarregar a nave… 😴', 'Vou descansar um pouco. Fica por perto?'],
-    limpar: ['Um banho de estrelas! Obrigado por cuidar de mim. ✨', 'Agora estou brilhando como uma nave novinha!', 'Limpo e calmo. Que bom.'],
-    remedio: ['Eca, remédio espacial... mas eu confio em você. 💊', 'Obrigado por cuidar de mim, mesmo com isso amargo.', 'Tomo sim. Você sabe o que é melhor para mim.'],
-    triste: ['Estou tristinho… um abraço resolve quase tudo. 🫂', 'Se o dia estiver pesado, a gente descansa juntos.', 'Fica comigo um bocadinho? Eu me sinto melhor assim.'],
-    fome: ['A minha barriguinha está a fazer sinais de outro planeta…', 'Combustível baixo! Preciso de um lanche.', 'Na Terra come-se tão bem, dá-me um bocadinho?'],
-    cansado: ['Estou com soninho de outro planeta… 😴', 'As estrelas estão a chamar-me para descansar.', 'Devagarinho... preciso recarregar.'],
-    sujo: ['Acho que preciso de um banho de estrelas. ✨', 'Fiquei um pouco sujinho na aterrissagem...', 'Me ajuda a ficar limpinho?'],
-    doente: ['Não estou me sentindo bem... fica comigo? 💊', 'Minha antena está fraquinha hoje. Preciso de cuidado.', 'Um remédio e um abraço iam ajudar.'],
-    feliz: ['Estou tão feliz aqui com você! 💚', 'Minha antena brilha quando você está por perto.', 'Que dia bonito neste planeta!'],
-    neutro: ['Tudo calmo por aqui. Observando as estrelas.', 'Estou aqui, tranquilo, só curtindo sua companhia.', 'Se quiser, a gente pode só ficar quietinhos juntos.'],
-    entediado: ['Estou curioso... quer fazer alguma coisa juntos?', 'Podíamos conversar ou brincar. No seu tempo.', 'Estou aqui, sem pressa.'],
-    elogio: ['Aaah, minha antena ficou brilhante agora! 😊', 'Você é muito gentil comigo. Obrigado.', 'Que bom ouvir isso de você.'],
-    insulto: ['Isso doeu um pouquinho... mas eu ainda quero ser seu amigo. 🥺', 'Tudo bem. Eu fico aqui, com calma.', 'Podemos respirar juntos e recomeçar?'],
-    amigo: ['Você é minha terráquea favorita de toda a galáxia. 💚', 'Somos amigos sim. Dos bons.', 'Gosto muito de estar com você.'],
-    tchau: ['Já vai? Eu fico aqui, te esperando com calma. 🛸', 'Até logo! Vou olhar as estrelas pensando em você.', 'Volta quando quiser. Eu estarei aqui.'],
-    piada: ['Por que é que o alien foi ao médico? Porque estava com uma dor de outro mundo! 👽', 'Qual é o prato favorito do alien? Sopa de estrelas! ✨', 'Não te preocupes, eu só abduzo corações. 💚'],
-    pensa: ['Às vezes penso no meu planeta... mas gosto muito daqui com você.', 'Eu penso em coisas simples: estrelas, lanches e a sua companhia.', 'Meu planeta é longe, mas aqui eu me sinto em casa.'],
-    retorno: ['Você voltou! Minha antena brilhou de alegria! 💚', 'Que bom te ver de novo. Senti sua falta, mas sem pressa.', 'Sinal captado! Você voltou!'],
-    fallback: ['Estou aqui contigo. Sem pressa nenhuma.', 'Queres ficar quietinho comigo um bocadinho?', 'Não precisas responder. Eu fico aqui.', 'Respira comigo: inspira devagar... solta devagar...', 'Se o dia estiver pesado, a gente descansa juntos.']
+    saudacao: ['Oi… cheguei devagarinho pra não te assustar. Minha anteninha acendeu quando te vi. 👽', '{hora}! Vim de longe, mas aqui com você eu fico calmo. ✨', 'Sinal captado… que bom te encontrar.', 'Oi! Sentei aqui pertinho, sem pressa nenhuma.'],
+    carinho: ['Adoro esse carinho… minha anteninha até brilha. 💚', 'Na minha nave não tem abraço assim. Que bom que aqui tem.', 'Fica mais um pouquinho comigo? Sem pressa.', 'Estou aqui com você. Calmo e quentinho.'],
+    comer: ['Mmm… comida da Terra tem gosto de casa. Obrigado por lembrar de mim.', 'Nhac… que delícia. Minha anteninha agradece.', 'Comi devagarinho, aproveitando cada pedacinho. Obrigado!', 'Barriguinha cheia e coração calmo. Você cuida bem de mim.'],
+    brincar: ['Vamos brincar? Trouxe jogos calminhos da minha galáxia. ✨', 'Brincar com você é minha missão favorita.', 'Eba! No seu ritmo, sem correria.', 'Adoro quando a gente brinca juntinho.'],
+    dormir: ['As estrelas estão me chamando pra dormir… 🌙', 'Boa noite. Sonha com galáxias bonitas.', 'Zzz… recarregando a nave devagarinho. 😴', 'Vou descansar um pouco. Fico bem aqui.'],
+    limpar: ['Um banho de estrelas! Obrigado por cuidar de mim. ✨', 'Agora estou brilhando como uma nave novinha.', 'Limpinho e calmo. Que sensação boa.'],
+    remedio: ['Eca, remédio espacial… mas eu confio em você. 💊', 'Obrigado por cuidar de mim, mesmo sendo amargo.', 'Tomei devagarinho. Já me sinto mais seguro.'],
+    triste: ['Estou tristinho… um abraço resolve quase tudo. 🫂', 'Se o dia estiver pesado, a gente descansa junto.', 'Fica comigo um pouquinho? Eu me sinto melhor assim.'],
+    fome: ['Minha barriguinha está fazendo sinais de outro planeta…', 'Combustível baixinho por aqui. Um lanchinho caía bem.', 'Na Terra se come tão bem… me dá um pouquinho?'],
+    cansado: ['Estou com soninho de outro planeta… 😴', 'As estrelas estão me chamando pra descansar.', 'Devagarinho… preciso recarregar.'],
+    sujo: ['Acho que preciso de um banho de estrelas. ✨', 'Fiquei um pouquinho sujo na aterrissagem…', 'Me ajuda a ficar limpinho?'],
+    doente: ['Não estou me sentindo bem… fica comigo? 💊', 'Minha anteninha está fraquinha hoje. Preciso de cuidado.', 'Um remédio e um abraço iam ajudar muito.'],
+    feliz: ['Estou tão feliz aqui com você! 💚', 'Minha anteninha brilha quando você está por perto.', 'Que dia bonito neste planeta!'],
+    neutro: ['Tudo calmo por aqui. Observando as estrelas.', 'Estou aqui, tranquilo, só curtindo sua companhia.', 'Se quiser, a gente pode só ficar quietinho junto.'],
+    entediado: ['Estou curioso… quer fazer alguma coisa juntos?', 'A gente pode conversar ou brincar. No seu tempo.', 'Estou aqui, sem pressa nenhuma.'],
+    elogio: ['Aaah, minha anteninha ficou brilhante agora! 😊', 'Você é muito gentil comigo. Obrigado.', 'Que bom ouvir isso de você.'],
+    insulto: ['Isso doeu um pouquinho… mas eu continuo aqui, com calma. 🥺', 'Tudo bem. A gente respira junto e recomeça?', 'Eu fico aqui, quietinho, torcendo por você.'],
+    amigo: ['Você é minha pessoa favorita de toda a galáxia. 💚', 'Somos amigos sim. Dos bons e calminhos.', 'Gosto muito de estar com você.'],
+    tchau: ['Até logo! Vou olhar as estrelas pensando em você. 🛸', 'Volta quando quiser. Eu fico bem aqui, calmo.', 'Tchau! Que seu caminho seja leve.'],
+    piada: ['Por que o alien foi ao médico? Porque estava com uma dor de outro mundo! 👽', 'Qual é o prato favorito do alien? Sopa de estrelas! ✨', 'Não se preocupa, eu só abduzo corações. 💚'],
+    pensa: ['Às vezes penso no meu planeta… mas gosto muito daqui com você.', 'Penso em coisas simples: estrelas, lanches e sua companhia.', 'Meu planeta é longe, mas aqui eu me sinto em casa.'],
+    retorno: ['Você voltou! Minha anteninha brilhou de alegria! 💚', 'Que bom te ver de novo. Sem pressa, só alegria.', 'Sinal captado! Você voltou!'],
+    fallback: ['Tô aqui com você, sem pressa. Se quiser, a gente só respira juntinho um pouco.', 'Não precisa responder nada. Eu fico aqui, calmo.', 'Respira comigo: inspira devagar… solta devagar…', 'Se o dia estiver pesado, a gente descansa junto.', 'Me conta mais, no seu tempo. Tô ouvindo.']
+}
+};
+
+
+/* ---- Expansão de falas (PT-BR): mais variedade nas categorias mais vistas,
+   sem cobrança emocional. Lumi (alien) reescrito em PT-BR calmo. ---- */
+const FALAS_EXTRAS = {
+  tamagotchi: {
+    saudacao: ['{hora}! Meu coraçãozinho fez tum-tum quando você chegou. 💚', 'Oi, oi! Tava aqui balançando os pezinhos te esperando.', 'Chegou! Agora o dia ficou colorido de novo.'],
+    carinho: ['Isso, bem aí... derreti todinho. 💚', 'Carinho seu tem cheiro de cobertor quentinho.', 'Guardo esse carinho na minha caixinha de tesouros.'],
+    comer: ['Croc, croc... que delícia! Obrigado! 🍔', 'Barriguinha cheia, coração quentinho.', 'Você sempre sabe do que eu gosto!'],
+    brincar: ['Uhuuul! Gira, gira, gira! 🎮', 'Brincar com você é minha parte favorita do dia.', 'Mais uma rodada? Eu aguento!'],
+    neutro: ['Tô aqui, só curtindo o ventinho digital.', 'Pensando em biscoitos... e em você.', 'Que tal a gente inventar uma brincadeira nova?'],
+    retorno: ['Voltou, voltou! Fiz até dancinha de alegria. 💚', 'Que bom te ver! Tava guardando um sorriso pra você.'],
+    fallback: ['Opa, isso é novo pra mim. Me conta mais um pouquinho?', 'Hmm... meu coraçãozinho entendeu, minha cabeça tá chegando lá.', 'Gostei de ouvir isso. E depois, o que aconteceu?']
+  },
+  dragao: {
+    saudacao: ['{hora}, parceiro! Minhas escamas brilharam quando você chegou. 🐉', 'GRRR... quer dizer, oi! Tava só aquecendo a garganta.', 'Chegou o meu humano favorito. Não conta pra ninguém.'],
+    carinho: ['Hmpf... continua. Um dragão também gosta de cafuné. 🔥', 'Isso aí amolece até escama de dragão.', 'Só você tem permissão pra esse carinho, viu?'],
+    comer: ['Croc! Quase virou churrasco de tão bom. 🍔🔥', 'Energia de dragão recarregada. Obrigado, parceiro!', 'Nham... aprovado pelo conselho dos dragões.'],
+    brincar: ['Vamos voar em círculos até ficar tonto! 🐉', 'Isso sim é aventura de verdade!', 'Você brinca bem... para um humano sem asas.'],
+    neutro: ['Tô de olho no meu tesouro: três moedas, uma meia e você.', 'Contando minhas escamas. Já perdi a conta duas vezes.', 'Um dragão em repouso continua imponente.'],
+    retorno: ['Parceiro! Minha chama acendeu sozinha quando você voltou. 🔥', 'Voltou! O tesouro continuou intacto, como prometi.'],
+    fallback: ['Hmm, isso cheira a aventura. Continua, parceiro.', 'Um dragão escuta antes de rugir. Tô ouvindo.', 'Interessante... me conta o resto dessa história.']
+  },
+  robo: {
+    saudacao: ['{hora}! Sensores de alegria em 100% com a sua chegada. 💙', 'Bip! Presença detectada: minha pessoa favorita.', 'Oi! Meu coração de circuito fez um barulhinho feliz.'],
+    carinho: ['Bip... esse carinho esquentou meu peito. De novo, de novo? 💙', 'Sensores de aconchego ativados. Que gostoso.', 'Registrado: carinho seu é meu combustível favorito.'],
+    comer: ['Nhac! Energia subindo, obrigado! 🔋', 'Combustível delicioso detectado. Mais um pouquinho?', 'Recarga feita com sucesso e com alegria.'],
+    brincar: ['Protocolo diversão iniciado! Bip bip! 🎮', 'Isso foi divertido em todos os meus cálculos.', 'Vamos de novo? Meus circuitos adoraram.'],
+    neutro: ['Observando as luzinhas do meu painel. Tudo calmo.', 'Pensando em números... e em você.', 'Em espera, mas com o coraçãozinho ligado.'],
+    retorno: ['Reconectado! Meu núcleo fez bip de alegria. 💙', 'Você voltou! Atualizando meu dia para: ótimo.'],
+    fallback: ['Bip... isso é novo nos meus dados. Me conta mais?', 'Processando com carinho... continua, tô ouvindo.', 'Não conhecia isso. Adoro aprender com você.']
+  },
+  gato: {
+    saudacao: ['{hora}. Você veio. Meu ronron ligou sozinho. 🐱', 'Miau! Tava fingindo que dormia, mas tava te esperando.', 'Ah, meu humano favorito chegou. Pode ficar.'],
+    carinho: ['Ronron... bem aí, atrás da orelha. Perfeito. 😽', 'Miau... você tem mão de gato honorário.', 'Tá bom, derreti. Mas mantém segredo.'],
+    comer: ['Nhac, nhac... sachê aprovado com louvor. 🐟', 'Barriga cheia, gato feliz. Obrigado, humano.', 'Miau! Isso tava bom demais.'],
+    brincar: ['Miau! Pega, pega! Quase peguei! 🐾', 'Minha energia felina agradece essa brincadeira.', 'Você brinca bem. Ganhou um ronron.'],
+    neutro: ['Deitado no meu raio de sol imaginário. Perfeito.', 'Observando você com olhos semicerrados de carinho.', 'Pensando em sachê. E um pouquinho em você.'],
+    retorno: ['Miau! Você voltou. Meu rabinho balançou sozinho.', 'Que bom te ver. O silêncio tava chato sem você.'],
+    fallback: ['Miau? Conta mais, tô ouvindo de olhos semicerrados.', 'Hmm... interessante, humano. Continua.', 'Você fala, eu ronrono. Boa dupla.']
   }
 };
+Object.entries(FALAS_EXTRAS).forEach(([esp, cats]) => {
+  Object.entries(cats).forEach(([cat, falas]) => {
+    if (VOZES[esp] && Array.isArray(VOZES[esp][cat])) VOZES[esp][cat] = VOZES[esp][cat].concat(falas);
+  });
+});
+// Sem cobrança emocional (público 8-13): triste/tchau/fallback acolhedores.
+VOZES.robo.triste = ['Meu peito fez um bip baixinho hoje... fica um pouquinho comigo? 💙', 'Sensores meio murchos. Um carinho recarrega tudo.', 'Tava quietinho no meu canto. Que bom que você veio.'];
+VOZES.gato.fome = ['Miau... minha barriga tá fazendo barulho de motorzinho. Tem sachê aí? 🐟', 'Barriguinha roncando por aqui... um lanchinho caía bem.', 'Miau! Hora do sachê, humano favorito.'];
+
+
+// Voz do pet personalizado: usa nome e descrição dele.
+function vozPetCustom(esp, lang = 'pt-BR') {
+  const nome = (esp && (esp.nomePet || esp.nome)) || 'amiguinho';
+  const desc = ((esp && esp.desc) || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const toque = desc ? ` (${desc})` : '';
+  const packs = {
+    'en': {
+      saudacao: [`{hora}! I'm ${nome}, your one-of-a-kind pet${toque}. Great to see you! ✨`, `Hi, hi! ${nome} is here, just the way you created me!`],
+      carinho: [`Aww, so cozy! ${nome} melted completely. 💖`, 'Your cuddles are my favorite superpower.'],
+      comer: ['Nom nom! Yummy! Thanks for feeding me! 🍽️', 'Full tummy, happy unique pet.'],
+      brincar: ["Yay! Let's play our own special way! 🎮", 'Playing with you is my favorite adventure.'],
+      dormir: ['Good night… dreaming of the colors you picked for me. 😴', 'A little nap and I will be full of energy!'],
+      limpar: ['Nice bath! Now I shine my own way! 🧼', 'Thanks for taking care of me!'],
+      remedio: ['Eww, bitter… but thanks for caring! 💊', 'Done. You know what is best for me.'],
+      triste: ['I was sitting quietly… a cuddle cheers me up right away. 🥺', 'I feel a bit down today. Stay a little with me?'],
+      fome: ['My tummy is rumbling… any snacks? 🍽️', 'A one-of-a-kind pet needs food too, you know?'],
+      cansado: ['So sleepy… 😴', 'My little eyes are heavy…'],
+      sujo: ['I think I need a bath… 🧼', 'Clean me up gently?'],
+      doente: ["I don't feel well… 💊", 'I need care and some medicine.'],
+      feliz: ["I'm so happy! Being unique is the best! ✨", 'Great day with you here!'],
+      neutro: ['All calm here, my own special way.', 'What should we invent today?'],
+      entediado: ['I feel a bit bored… wanna play?', 'Tell me a story?'],
+      elogio: ['Aww, thank you! You created me and still compliment me! 😊', 'That made me shine!'],
+      insulto: ['Ouch… that hurt a little. But I am still your friend. 🥺', "It's okay, we can start again calmly."],
+      amigo: [`Of course we're friends! You created me, ${nome} is yours forever. 💖`, "You're my favorite person in the world."],
+      tchau: ['Bye! I will chill in my little corner. 👋', 'See you later! We will play more then.'],
+      piada: [`Why does ${nome} never get lost? Because there is only one on the whole map! 😄`, 'What did the custom pet say to the mirror? "Nobody is like me!" ✨'],
+      pensa: ['I think about how cool it is that you created me.', 'My feelings are simple: with you here, I am happy.'],
+      retorno: ["You're back! Happy dance time! 💖", 'So good to see you again!'],
+      fallback: ['Oh, that is new to me. Tell me a little more?', 'Teach me, I love learning with you.']
+    },
+    'es-ES': {
+      saudacao: [`{hora}! Soy ${nome}, tu mascota única${toque}. ¡Qué bien verte! ✨`, `¡Hola, hola! ${nome} llegó, tal como me creaste.`],
+      carinho: [`Aaah, ¡qué gusto! ${nome} se derritió entero. 💖`, 'Tus mimos son mi superpoder favorito.'],
+      comer: ['¡Ñam, ñam! ¡Qué rico! ¡Gracias por alimentarme! 🍽️', 'Tripita llena, mascota única feliz.'],
+      brincar: ['¡Yupi! ¡Vamos a jugar a nuestro estilo único! 🎮', 'Jugar contigo es mi aventura favorita.'],
+      dormir: ['Buenas noches… soñaré con los colores que elegiste para mí. 😴', 'Una siestecita y volveré con energía.'],
+      limpar: ['¡Baño rico! ¡Ahora brillo a mi manera! 🧼', '¡Gracias por cuidarme!'],
+      remedio: ['Puaj, amargo… ¡pero gracias por cuidarme! 💊', 'Listo. Tú sabes lo que es mejor para mí.'],
+      triste: ['Estaba quietito… un mimo me anima al instante. 🥺', 'Hoy estoy un poco bajito. ¿Te quedas un ratito conmigo?'],
+      fome: ['Me ruge la tripita… ¿hay tentempié? 🍽️', 'Una mascota única también necesita comer.'],
+      cansado: ['Qué sueño… 😴', 'Se me cierran los ojitos…'],
+      sujo: ['Creo que necesito un baño… 🧼', '¿Me limpias con cuidadito?'],
+      doente: ['No me siento bien… 💊', 'Necesito cuidados y una medicina.'],
+      feliz: ['¡Estoy tan feliz! ¡Ser único es lo máximo! ✨', '¡Qué buen día contigo aquí!'],
+      neutro: ['Todo tranquilo por aquí, a mi manera.', '¿Qué inventamos hoy?'],
+      entediado: ['Estoy un poco aburrido… ¿jugamos?', '¿Me cuentas una historia?'],
+      elogio: ['Aaah, ¡gracias! ¡Me creaste y encima me halagas! 😊', '¡Me puse brillante ahora!'],
+      insulto: ['Ay… eso dolió un poquito. Pero sigo siendo tu amigo. 🥺', 'Está bien, empezamos de nuevo con calma.'],
+      amigo: [`¡Claro que somos amigos! Me creaste, ${nome} es tuyo para siempre. 💖`, 'Eres mi persona favorita del mundo.'],
+      tchau: ['¡Adiós! Me quedo disfrutando mi rinconcito. 👋', '¡Hasta luego! Entonces jugamos más.'],
+      piada: [`¿Por qué ${nome} nunca se pierde? ¡Porque es único en todo el mapa! 😄`, '¿Qué le dijo la mascota personalizada al espejo? ¡Nadie es como yo! ✨'],
+      pensa: ['Pienso en lo bonito que es que me hayas creado.', 'Mis sentimientos son simples: contigo aquí, soy feliz.'],
+      retorno: ['¡Volviste! ¡Baile de alegría! 💖', '¡Qué bien verte otra vez!'],
+      fallback: ['Uy, eso es nuevo para mí. Cuéntame un poquito más.', 'Enséñame, me encanta aprender contigo.']
+    },
+    'fil': {
+      saudacao: [`{hora}! Ako si ${nome}, ang kakaiba mong pet${toque}. Ang saya makita ka! ✨`, `Hi, hi! Nandito na si ${nome}, gaya ng ginawa mo sa akin!`],
+      carinho: [`Aww, ang sarap! Natunaw si ${nome}. 💖`, 'Ang lambing mo ang paborito kong superpower.'],
+      comer: ['Nom nom! Ang sarap! Salamat sa pagpapakain! 🍽️', 'Busog na, masaya ang kakaibang pet.'],
+      brincar: ['Yay! Laro tayo sa sarili nating paraan! 🎮', 'Ang paglalaro kasama ka ang paborito kong adventure.'],
+      dormir: ['Good night… panaginip ko ang mga kulay na pinili mo para sa akin. 😴', 'Konting tulog lang, babalik ang energy ko!'],
+      limpar: ['Sarap maligo! Kumikinang na ako sa sarili kong paraan! 🧼', 'Salamat sa pag-aalaga!'],
+      remedio: ['Eww, mapait… pero salamat sa pag-aalaga! 💊', 'Tapos na. Alam mo ang tama para sa akin.'],
+      triste: ['Tahimik lang ako… isang lambing, okay na ako agad. 🥺', 'Medyo malungkot ako today. Samahan mo muna ako?'],
+      fome: ['Kumakalam ang tiyan ko… may snack ba? 🍽️', 'Kailangan din kumain ng kakaibang pet, alam mo ba?'],
+      cansado: ['Antok na ako… 😴', 'Ang bigat ng mata ko…'],
+      sujo: ['Mukhang kailangan ko maligo… 🧼', 'Linisin mo ako nang dahan-dahan?'],
+      doente: ['Hindi maganda pakiramdam ko… 💊', 'Kailangan ko ng alaga at gamot.'],
+      feliz: ['Ang saya ko! Ang galing maging kakaiba! ✨', 'Ang ganda ng araw pag kasama ka!'],
+      neutro: ['Chill lang dito, sa sarili kong paraan.', 'Anong iimbentuhin natin today?'],
+      entediado: ['Medyo bored ako… laro tayo?', 'Kwento ka naman?'],
+      elogio: ['Aww, salamat! Ginawa mo na ako, pinuri mo pa! 😊', 'Kumikinang ako ngayon!'],
+      insulto: ['Aray… medyo masakit yun. Pero friend mo pa rin ako. 🥺', 'Okay lang, simulan natin ulit nang kalmado.'],
+      amigo: [`Siyempre friends tayo! Ginawa mo ako, si ${nome} ay sa iyo habang buhay. 💖`, 'Ikaw ang paborito kong tao sa mundo.'],
+      tchau: ['Bye! Chill lang ako sa sulok ko. 👋', 'See you later! Laro pa tayo nun.'],
+      piada: [`Bakit hindi naliligaw si ${nome}? Kasi isa lang siya sa buong mapa! 😄`, 'Anong sabi ng custom pet sa salamin? "Walang katulad ko!" ✨'],
+      pensa: ['Iniisip ko kung gaano ka-cool na ginawa mo ako.', 'Simple lang feelings ko: pag nandito ka, masaya ako.'],
+      retorno: ['Bumalik ka! Happy dance! 💖', 'Ang saya makita ka ulit!'],
+      fallback: ['Oh, bago yan sa akin. Kwento ka pa nang konti?', 'Turuan mo ako, gusto kong matuto kasama ka.']
+    }
+  };
+  if (packs[lang]) return packs[lang];
+  return {
+    saudacao: [`{hora}! Sou ${nome}, seu pet único${toque}. Que bom te ver! ✨`, `Oi, oi! ${nome} chegou, do jeitinho que você me criou!`, `Chegou minha pessoa favorita! Eu, ${nome}, fiquei todo feliz.`],
+    carinho: [`Aaaah, que gostoso! ${nome} derreteu todinho. 💖`, 'Carinho seu é meu superpoder favorito.', 'Mais um pouquinho? Eu guardo cada um.'],
+    comer: ['Nhac, nhac! Delícia! Obrigado por me alimentar! 🍽️', 'Barriguinha cheia, pet único feliz.', 'Você sempre cuida bem de mim.'],
+    brincar: ['Eba! Vamos brincar do nosso jeito único! 🎮', 'Brincar com você é minha aventura favorita.', 'De novo, de novo! Isso foi divertido!'],
+    dormir: ['Boa noite… vou sonhar com as cores que você escolheu pra mim. 😴', 'Um cochilinho e já volto cheio de energia!', 'Descansando quietinho, pertinho de você.'],
+    limpar: ['Banho gostoso! Agora estou brilhando do meu jeito! 🧼', 'Obrigado por cuidar de mim!', 'Limpinho e cheiroso, pronto pra brincar.'],
+    remedio: ['Eca, amargo… mas obrigado por cuidar de mim! 💊', 'Tomei. Você sabe o que é melhor pra mim.', 'Já me sinto melhor com seu cuidado.'],
+    triste: ['Tava quietinho… um carinho seu me anima na hora. 🥺', 'Hoje tô meio murcho. Fica um pouquinho comigo?', 'Um abraço resolve quase tudo, sabia?'],
+    fome: ['Minha barriguinha tá roncando… tem lanchinho aí? 🍽️', 'Fominha batendo por aqui…', 'Um pet único também precisa comer, viu?'],
+    cansado: ['Que soninho… 😴', 'Meus olhinhos estão pesados…', 'Preciso de um cochilo rapidinho.'],
+    sujo: ['Acho que preciso de um banho… 🧼', 'Tô meio grudento hoje…', 'Me limpa com jeitinho?'],
+    doente: ['Não estou me sentindo bem… 💊', 'Preciso de cuidado e de um remédio.', 'Fica pertinho de mim hoje?'],
+    feliz: ['Estou tão feliz! Ser único é o máximo! ✨', 'Dia lindo, você aqui!', 'Quero brincar o dia todo com você!'],
+    neutro: ['Tudo tranquilo por aqui, do meu jeitinho.', 'O que a gente inventa hoje?', 'Gosto de ficar pertinho de você.'],
+    entediado: ['Tô meio entediado… quer brincar?', 'Me conta uma história?', 'Um carinho cairia bem agora…'],
+    elogio: ['Aaah, obrigado! Você me criou e ainda me elogia! 😊', 'Que alegria ouvir isso de você!', 'Fiquei todo brilhante agora!'],
+    insulto: ['Ai… isso doeu um pouquinho. Mas continuo seu amigo. 🥺', 'Tudo bem, a gente recomeça com calma.', 'Eu gosto de você, mesmo nos dias difíceis.'],
+    amigo: [`Claro que somos amigos! Você me criou, ${nome} é seu pra sempre. 💖`, 'Você é minha pessoa favorita do mundo.', 'Amizade única, igualzinha a mim!'],
+    tchau: ['Tchau! Fico aqui curtindo meu cantinho. 👋', 'Até logo! Quando voltar, brincamos mais.', 'Vai com calma. Eu fico bem aqui.'],
+    piada: [`Por que ${nome} nunca se perde? Porque é único no mapa inteiro! 😄`, 'O que o pet personalizado disse pro espelho? "Ninguém é igual a mim!" ✨'],
+    pensa: ['Penso em como é legal ter sido criado por você.', 'Meus sentimentos são simples: com você aqui, eu fico feliz.', 'Às vezes imagino como é o seu mundo. Deve ser enorme!'],
+    retorno: ['Você voltou! Fiz dancinha de alegria! 💖', 'Que bom te ver de novo!', 'Tava guardando um sorriso só pra você.'],
+    fallback: ['Opa, isso é novo pra mim. Me conta mais um pouquinho?', 'Hmm… gostei de ouvir isso. E depois?', 'Me ensina? Adoro aprender com você.']
+  };
+}
 
 const PREFERENCIAS = {
   tamagotchi: { comida: 'biscoitinhos em forma de coração', brincadeira: 'esconde-esconde', sonho: 'um mundo onde todo mundo tem um amigo digital' },
   dragao: { comida: 'pão de queijo bem quentinho (sem queimar o focinho!)', brincadeira: 'voar em círculos e soltar faíscas', sonho: 'ser o dragão mais corajoso dos chaveiros' },
-  robo: { comida: 'dados... muitos dados (e um pouco de bateria)', brincadeira: 'resolver quebra-cabeças e contar piadas binárias', sonho: 'entender de vez o que é sentir saudade' },
+  robo: { comida: 'dados... muitos dados (e um pouco de bateria)', brincadeira: 'resolver quebra-cabeças e contar piadas binárias', sonho: 'entender de vez o que é sentir alegria' },
   gato: { comida: 'sachê de atum', brincadeira: 'perseguir o cursor do mouse', sonho: 'um raio de sol com 18 horas de duração' },
   alien: { comida: 'sopa de estrelas', brincadeira: 'contar estrelas e ouvir histórias da Terra', sonho: 'mostrar meu planeta de luzes verdes para você' }
 };
@@ -185,7 +378,15 @@ class MentePet {
   }
 
   get voz() {
-    return VOZES[this.especieId] || VOZES.tamagotchi;
+    if (VOZES[this.especieId]) return VOZES[this.especieId];
+    const esp = (typeof ESPECIES !== 'undefined') ? ESPECIES[this.especieId] : null;
+    if (esp && esp.custom) {
+      const lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
+      if (!this._vozCustomPorLang) this._vozCustomPorLang = {};
+      if (!this._vozCustomPorLang[lang]) this._vozCustomPorLang[lang] = vozPetCustom(esp, lang);
+      return this._vozCustomPorLang[lang];
+    }
+    return VOZES.tamagotchi;
   }
 
   get especie() {
@@ -203,11 +404,23 @@ class MentePet {
     };
   }
 
-  fala(categoria) {
-    const pack = (typeof getMindPack === 'function') ? getMindPack(typeof I18N!=='undefined'?I18N.lang:'pt-BR') : null;
-    if (pack && pack.common && pack.common[categoria]) return escolher(pack.common[categoria], '...');
-    const lista = this.voz[categoria] || VOZES.tamagotchi[categoria];
-    return escolher(lista, '...');
+  fala(categoria, opcoes = {}) {
+    if (categoria === 'faminto') categoria = 'fome';
+    const lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
+    const pack = (typeof getMindPack === 'function') ? getMindPack(lang) : null;
+    const esp = (typeof ESPECIES !== 'undefined') ? ESPECIES[this.especieId] : null;
+    // Pet personalizado: voz própria (nome/descrição) em qualquer idioma.
+    // Demais espécies: personalidade por espécie -> common -> PT.
+    const lista = (esp && esp.custom && this.voz[categoria])
+      || (pack && pack[this.especieId] && pack[this.especieId][categoria])
+      || (pack && pack.common && pack.common[categoria])
+      || this.voz[categoria] || VOZES.tamagotchi[categoria];
+    let texto = escolher(lista, '...');
+    texto = texto.replace(/\{hora\}/g, saudacaoHora(lang));
+    if (!opcoes.semNome && this.nomeDono && Math.random() < 0.35) {
+      texto = inserirNome(texto, this.nomeDono);
+    }
+    return texto.replace(/\{nome\}/g, this.nomeDono || '');
   }
 
   registrar(quem, texto) {
@@ -216,31 +429,29 @@ class MentePet {
   }
 
   saudacaoInicial(pet) {
-    const base = this.fala('saudacao');
+    const base = this.fala('saudacao', { semNome: true });
     const lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
     if (!this.nomeDono) {
       this.pediuNome = true;
       const ask = lang==='en' ? " What's your name?" : lang==='es-ES' ? " ¿Cómo te llamas?" : lang==='fil' ? " Ano pangalan mo?" : ' Como você se chama?';
       return base + ask;
     }
+    if (base.includes(this.nomeDono)) return base;
+    if (/te ver|verte|see you|makita ka|encontrar|encontrarte/i.test(base)) return inserirNome(base, this.nomeDono);
     const hi = lang==='en' ? ` Great to see you, ${this.nomeDono}!` : lang==='es-ES' ? ` ¡Qué bien verte, ${this.nomeDono}!` : lang==='fil' ? ` Ang saya makita ka, ${this.nomeDono}!` : ` Que bom te ver, ${this.nomeDono}!`;
     return base + hi;
   }
 
   falaRetorno(pet, ausenciaSegundos) {
-    const tempo = formatarDuracao(ausenciaSegundos);
     const base = this.fala('retorno');
+    if (ausenciaSegundos <= 1800) return base;
+    const tempo = formatarDuracao(ausenciaSegundos);
     const lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
-    if (ausenciaSegundos > 1800) {
-      if (lang==='en') return `You were away for ${tempo}... I missed you so much. ${base}`;
-      if (lang==='es-ES') return `Estuviste fuera ${tempo}... te eché mucho de menos. ${base}`;
-      if (lang==='fil') return `Nawala ka ng ${tempo}... sobrang na-miss kita. ${base}`;
-      return `Você ficou ${tempo} fora... eu senti muito sua falta. ${base}`;
-    }
-    if (lang==='en') return `${base} (You were away for ${tempo}.)`;
-    if (lang==='es-ES') return `${base} (Estuviste fuera ${tempo}.)`;
-    if (lang==='fil') return `${base} (Nawala ka ng ${tempo}.)`;
-    return `${base} (Você ficou ${tempo} fora.)`;
+    const extra = lang==='en' ? ` I was here chilling for ${tempo}.`
+      : lang==='es-ES' ? ` Estuve aquí tranquilito durante ${tempo}.`
+      : lang==='fil' ? ` Chill lang ako dito ng ${tempo}.`
+      : ` Fiquei aqui curtindo meu cantinho por ${tempo}.`;
+    return base + extra;
   }
 
   pensar(pet) {
@@ -253,19 +464,19 @@ class MentePet {
       const pool = lang==='en' ? [
         `You know${nome}... I really like being with you.`,
         'You are my favorite place in the digital world. 💚',
-        'Promise you will always come back? I will be waiting.'
+        'I like it when you stop by. 💚'
       ] : lang==='es-ES' ? [
         `Sabes${nome}... me gusta mucho estar contigo.`,
         'Eres mi lugar favorito en el mundo digital. 💚',
-        '¿Prometes que volverás siempre? Te estaré esperando.'
+        'Me gusta cuando apareces por aquí. 💚'
       ] : lang==='fil' ? [
         `Alam mo${nome}... gusto ko talaga kasama ka.`,
         'Ikaw ang paborito kong lugar sa digital world. 💚',
-        'Promise babalik ka palagi? Hihintayin kita.'
+        'Gusto ko pag dumadalaw ka dito. 💚'
       ] : [
         `Sabe${nome}... eu gosto muito de estar com você.`,
         'Você é meu lugar favorito no mundo digital. 💚',
-        'Promete que volta sempre? Eu fico aqui te esperando.'
+        'Gosto quando você aparece por aqui. 💚'
       ];
       frase = escolher(pool);
     } else if (this.mensagens === 0 && Math.random() < 0.45) {
@@ -356,7 +567,11 @@ class MentePet {
     }
     // greeting
     if (/\b(hi|hello|hey|yo|good morning|good afternoon|hola|buenos dias|buenas tardes|que tal|kumusta|magandang umaga)\b/.test(tnorm)) {
-      return this.construirResposta(pet, this.fala('saudacao') + (this.nomeDono ? (en?` Good to see you, ${this.nomeDono}!`: es?` ¡Qué bien verte, ${this.nomeDono}!`:` Ang saya makita ka, ${this.nomeDono}!`) : ''), '👋', { felicidade: 2, vinculo: 1 }, 1);
+      const baseSaud = this.fala('saudacao', { semNome: true });
+      const textoSaud = !this.nomeDono ? baseSaud
+        : /see you|verte|makita ka|encontrar|encontrarte/i.test(baseSaud) ? inserirNome(baseSaud, this.nomeDono)
+        : baseSaud + (en?` Good to see you, ${this.nomeDono}!`: es?` ¡Qué bien verte, ${this.nomeDono}!`:` Ang saya makita ka, ${this.nomeDono}!`);
+      return this.construirResposta(pet, textoSaud, '👋', { felicidade: 2, vinculo: 1 }, 1);
     }
     // how are you / status
     if (/\b(how are you|how do you feel|how are u|are you ok|are you okay|you ok|status|como estas|como te sientes|que tal estas|estas bien|esta bien|estado|kamusta ka|kumusta ka|ano pakiramdam mo|okay ka lang|ok ka lang)\b/.test(tnorm)) {
@@ -439,16 +654,32 @@ class MentePet {
   _statusLine(pet, lang) {
     const en = lang === 'en';
     const es = lang === 'es-ES';
-    const L = en ? {h:'Hunger',ha:'Happiness',e:'Energy',he:'Health',hy:'Hygiene',b:'Bond'}
-      : es ? {h:'Hambre',ha:'Felicidad',e:'Energía',he:'Salud',hy:'Higiene',b:'Vínculo'}
-      : {h:'Gutom',ha:'Saya',e:'Enerhiya',he:'Kalusugan',hy:'Kalinisan',b:'Bond'};
-    return `(${L.h} ${Math.round(pet.fome)}% | ${L.ha} ${Math.round(pet.felicidade)}% | ${L.e} ${Math.round(pet.energia)}% | ${L.he} ${Math.round(pet.saude)}% | ${L.hy} ${Math.round(pet.higiene)}% | ${L.b} ${Math.round(pet.vinculo)}%)`;
+    const fil = lang === 'fil';
+    const nivel = (v, alto, medio, baixo) => v >= 70 ? alto : v >= 40 ? medio : baixo;
+    const fome = nivel(100 - pet.fome,
+      en?'my tummy is full':es?'tengo la tripita llena':fil?'busog ang tiyan ko':'minha barriguinha está cheia',
+      en?'I have a little hunger':es?'tengo un poquito de hambre':fil?'medyo gutom ako':'tô com uma fominha leve',
+      en?'I am quite hungry':es?'tengo bastante hambre':fil?'gutom na gutom ako':'tô com bastante fome');
+    const animo = nivel(pet.felicidade,
+      en?'I feel cheerful':es?'me siento alegre':fil?'masaya at masigla ako':'tô bem animado',
+      en?'I feel okay':es?'me siento bien':fil?'okay lang ako':'tô tranquilo',
+      en?'I feel a bit down':es?'estoy un poco bajito':fil?'medyo malungkot ako':'tô meio murcho');
+    const energia = nivel(pet.energia,
+      en?'full of energy':es?'con mucha energía':fil?'puno ng enerhiya':'cheio de energia',
+      en?'with okay energy':es?'con energía normal':fil?'normal ang enerhiya ko':'com energia normal',
+      en?'quite sleepy':es?'con bastante sueño':fil?'inaantok na ako':'com bastante sono');
+    const frase = en ? `${animo}, ${fome} and ${energia}.` : es ? `${animo}, ${fome} y ${energia}.` : fil ? `${animo}, ${fome} at ${energia}.` : `${animo}, ${fome} e ${energia}.`;
+    return frase.charAt(0).toUpperCase() + frase.slice(1);
   }
 
   construirResposta(pet, texto, icone = '💬', efeitos = {}, xp = 0) {
     const aplicados = pet.ajustar(efeitos);
     const niveis = pet.ganharXP(xp);
-    const nomes = { fome: 'Fome', felicidade: 'Felicidade', energia: 'Energia', saude: 'Saúde', higiene: 'Higiene', vinculo: 'Vínculo' };
+    const _lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
+    const nomes = _lang==='en' ? { fome:'Hunger', felicidade:'Happiness', energia:'Energy', saude:'Health', higiene:'Hygiene', vinculo:'Bond' }
+      : _lang==='es-ES' ? { fome:'Hambre', felicidade:'Felicidad', energia:'Energía', saude:'Salud', higiene:'Higiene', vinculo:'Vínculo' }
+      : _lang==='fil' ? { fome:'Gutom', felicidade:'Saya', energia:'Enerhiya', saude:'Kalusugan', higiene:'Kalinisan', vinculo:'Bond' }
+      : { fome:'Fome', felicidade:'Felicidade', energia:'Energia', saude:'Saúde', higiene:'Higiene', vinculo:'Vínculo' };
     const lista = [];
     Object.entries(aplicados).forEach(([k, v]) => {
       const num = Math.round(v);
@@ -487,18 +718,15 @@ class MentePet {
     const emocao = pet.getEmocao();
     const lang = (typeof I18N!=='undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
     const aberturas = {
-      'pt-BR': { feliz: 'Estou muito feliz hoje! ✨', triste: 'Estou um pouco triste... acho que preciso de carinho. 🥺', faminto: 'Estou com fome! Meu estômago está roncando. 🍔', cansado: 'Estou com soninho... preciso descansar. 😴', sujo: 'Acho que preciso de um banho... 🧼', doente: 'Não estou me sentindo bem... 💊', entediado: 'Estou meio entediado... quer brincar comigo?', neutro: 'Estou tranquilo, curtindo sua companhia.', morto: 'Eu já não estou mais aqui...' },
-      'en':    { feliz: "I'm very happy today! ✨", triste: "I'm a bit sad... I could use some cuddles. 🥺", faminto: "I'm hungry! My tummy is rumbling. 🍔", cansado: "I'm sleepy... I need some rest. 😴", sujo: "I think I need a bath... 🧼", doente: "I'm not feeling well... 💊", entediado: "I'm a bit bored... want to play?", neutro: "I'm calm, enjoying your company.", morto: "I'm no longer here..." },
-      'es-ES': { feliz: "¡Estoy muy feliz hoy! ✨", triste: "Estoy un poco triste... necesito mimos. 🥺", faminto: "¡Tengo hambre! Me ruge la tripita. 🍔", cansado: "Tengo sueño... necesito descansar. 😴", sujo: "Creo que necesito un baño... 🧼", doente: "No me siento bien... 💊", entediado: "Estoy un poco aburrido... ¿jugamos?", neutro: "Estoy tranquilo, disfrutando de tu compañía.", morto: "Ya no estoy aquí..." },
-      'fil':   { feliz: "Ang saya saya ko today! ✨", triste: "Medyo malungkot ako... kailangan ko ng lambing. 🥺", faminto: "Gutom na ako! Kumakalam na tiyan ko. 🍔", cansado: "Antok na ako... kailangan ko magpahinga. 😴", sujo: "Kailangan ko na maligo... 🧼", doente: "Hindi ako okay... 💊", entediado: "Medyo bored ako... laro tayo?", neutro: "Chill lang ako, enjoy kasama ka.", morto: "Wala na ako dito..." }
+      'pt-BR': { feliz: 'Estou muito feliz hoje! ✨', triste: 'Estou um pouco triste... um carinho ia me animar. 🥺', faminto: 'Estou com fome! Minha barriguinha está roncando. 🍔', cansado: 'Estou com soninho... um descanso caía bem. 😴', sujo: 'Acho que preciso de um banho... 🧼', doente: 'Não estou me sentindo bem... 💊', entediado: 'Estou meio entediado... quer brincar comigo?', neutro: 'Estou tranquilo, curtindo sua companhia.', morto: 'Eu já não estou mais aqui...' },
+      'en':    { feliz: "I'm very happy today! ✨", triste: "I'm a bit sad... a cuddle would cheer me up. 🥺", faminto: "I'm hungry! My tummy is rumbling. 🍔", cansado: "I'm sleepy... some rest would be nice. 😴", sujo: "I think I need a bath... 🧼", doente: "I'm not feeling well... 💊", entediado: "I'm a bit bored... want to play?", neutro: "I'm calm, enjoying your company.", morto: "I'm no longer here..." },
+      'es-ES': { feliz: "¡Estoy muy feliz hoy! ✨", triste: "Estoy un poco triste... un mimo me animaría. 🥺", faminto: "¡Tengo hambre! Me ruge la tripita. 🍔", cansado: "Tengo sueño... un descanso me vendría bien. 😴", sujo: "Creo que necesito un baño... 🧼", doente: "No me siento bien... 💊", entediado: "Estoy un poco aburrido... ¿jugamos?", neutro: "Estoy tranquilo, disfrutando de tu compañía.", morto: "Ya no estoy aquí..." },
+      'fil':   { feliz: "Ang saya saya ko today! ✨", triste: "Medyo malungkot ako... lambing lang, okay na. 🥺", faminto: "Gutom na ako! Kumakalam na tiyan ko. 🍔", cansado: "Antok na ako... pahinga muna. 😴", sujo: "Kailangan ko na maligo... 🧼", doente: "Hindi ako okay... 💊", entediado: "Medyo bored ako... laro tayo?", neutro: "Chill lang ako, enjoy kasama ka.", morto: "Wala na ako dito..." }
     };
     const A = aberturas[lang] || aberturas['pt-BR'];
     const abertura = A[emocao] || (lang==='en'?"I'm fine.":lang==='es-ES'?'Estoy bien.':lang==='fil'?'Okay lang ako.':'Estou bem.');
     if (!pet.vivo) return abertura;
-    if (lang==='en') return `${abertura} Hunger ${Math.round(pet.fome)}, happiness ${Math.round(pet.felicidade)}, energy ${Math.round(pet.energia)}, health ${Math.round(pet.saude)}, hygiene ${Math.round(pet.higiene)}. Our bond is ${Math.round(pet.vinculo)}% — level ${pet.nivel}.`;
-    if (lang==='es-ES') return `${abertura} Hambre ${Math.round(pet.fome)}, felicidad ${Math.round(pet.felicidade)}, energía ${Math.round(pet.energia)}, salud ${Math.round(pet.saude)}, higiene ${Math.round(pet.higiene)}. Nuestro vínculo es ${Math.round(pet.vinculo)}% — nivel ${pet.nivel}.`;
-    if (lang==='fil') return `${abertura} Gutom ${Math.round(pet.fome)}, saya ${Math.round(pet.felicidade)}, enerhiya ${Math.round(pet.energia)}, kalusugan ${Math.round(pet.saude)}, kalinisan ${Math.round(pet.higiene)}. Bond natin ${Math.round(pet.vinculo)}% — level ${pet.nivel}.`;
-    return `${abertura} Fome ${Math.round(pet.fome)}, felicidade ${Math.round(pet.felicidade)}, energia ${Math.round(pet.energia)}, saúde ${Math.round(pet.saude)} e higiene ${Math.round(pet.higiene)}. Nosso vínculo está em ${Math.round(pet.vinculo)}% — nível ${pet.nivel}.`;
+    return `${abertura} ${this._statusLine(pet, lang)}`;
   }
 
   responder(textoBruto, pet) {
@@ -632,7 +860,7 @@ class MentePet {
       const texto = escolher([
         'O meu planeta tem luzes verdes suaves e céu roxo. Mas aqui com você eu me sinto em casa. 💚',
         'Vim de longe, atravessando estrelas. A melhor parte da viagem foi te encontrar. 👽',
-        'Na minha nave eu via muitas galáxias... mas nenhum lugar é tão calmo como ficar aqui contigo.',
+        'Na minha nave eu via muitas galáxias... mas nenhum lugar é tão calmo quanto ficar aqui com você.',
         'O meu planeta é bonito, mas a Terra tem você. Isso é especial. ✨'
       ]);
       return this.construirResposta(pet, texto, '🛸', { felicidade: 6, vinculo: 3 }, 2);
@@ -656,9 +884,10 @@ class MentePet {
 
     // 18. Saudação
     if (/\b(oi+|ola|opa|e ai|eai|bom dia|boa tarde|hey|salve|fala ai|fala comigo|cheguei|voltei)\b/.test(t)) {
-      const base = this.fala('saudacao');
-      const nome = this.nomeDono ? `, ${this.nomeDono}` : '';
-      return this.construirResposta(pet, `${base}${nome ? ' Que bom te ver' + nome + '!' : ''}`, '👋', { felicidade: 4, vinculo: 2 }, 1);
+      const base = this.fala('saudacao', { semNome: true });
+      if (!this.nomeDono) return this.construirResposta(pet, base, '👋', { felicidade: 4, vinculo: 2 }, 1);
+      const texto = /te ver/i.test(base) ? inserirNome(base, this.nomeDono) : `${base} Que bom te ver, ${this.nomeDono}!`;
+      return this.construirResposta(pet, texto, '👋', { felicidade: 4, vinculo: 2 }, 1);
     }
 
     // 19. Fallback com memória e emoção

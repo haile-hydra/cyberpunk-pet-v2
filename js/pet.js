@@ -167,6 +167,7 @@ function registrarEspecieCustom(esp) {
     tracos: { ...TRACOS_PADRAO, ...(esp.tracos || {}) },
     emoji: { ...EMOJI_PET_CUSTOM, ...(esp.emoji || {}) },
     imagem: typeof esp.imagem === 'string' ? esp.imagem : null,
+    fundoRemovido: !!esp.fundoRemovido,
     custom: true
   };
   return true;

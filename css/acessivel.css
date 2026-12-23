@@ -80,7 +80,7 @@ a { color: var(--cyan); }
 }
 .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.08); }
 .topbar-logo-btn { width: 52px; height: 52px; padding: 0; overflow: hidden; border-color: rgba(0,229,255,0.3); background: #070a18; }
-.topbar-logo-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.topbar-logo-btn img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
 .topbar-pet { flex: 1; min-width: 0; }
 .topbar-name-row { display: flex; align-items: baseline; gap: 6px; }
 .pet-nome { font-size: 1rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
