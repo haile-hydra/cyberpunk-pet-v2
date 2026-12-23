@@ -11,3 +11,8 @@ Thumbs.db
 # Logs e temporários
 *.log
 node_modules/
+
+# Segredos
+.env*
+*.key
+*token*
