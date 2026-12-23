@@ -132,7 +132,7 @@ const MiniGames = {
     timer = setInterval(() => {
       if (!running || paused) return;
       time--; timeEl.textContent = time;
-      if (time <= 0) end(true);
+      if (time <= 0) end(score >= 8);
     }, 1000);
     const kd = (e) => {
       if (e.key === 'ArrowLeft') { left = true; e.preventDefault(); }

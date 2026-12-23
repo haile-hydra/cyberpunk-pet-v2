@@ -300,6 +300,7 @@ const app = {
     const simple = this.isSimpleMode();
     const inputArea = document.getElementById('petChatInputArea');
     if (inputArea) inputArea.hidden = simple;
+    if (window.sim && typeof window.sim.atualizarHumor === 'function') window.sim.atualizarHumor();
     setTimeout(() => {
       const target = simple ? (document.querySelector('#petChatSugestoes .chip') || document.getElementById('chatClose')) : (document.getElementById('petChatInput') || document.getElementById('chatClose'));
       if (target) { try { target.focus(); } catch (e) {} }
@@ -313,6 +314,7 @@ const app = {
     const rf = this._chatReturnFocus;
     this._chatReturnFocus = null;
     if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+    if (window.sim && typeof window.sim.atualizarHumor === 'function') window.sim.atualizarHumor();
   },
   _syncTtsToggle() {
     const btn = document.getElementById('chatTtsToggle');
@@ -1981,6 +1983,13 @@ const app = {
     }
     const inputArea = document.getElementById('petChatInputArea');
     if (inputArea) inputArea.hidden = simple;
+    const statsHook = document.getElementById('compatStatsHook');
+    if (statsHook) {
+      statsHook.classList.toggle('sr-only', simple);
+      statsHook.setAttribute('aria-hidden', simple ? 'true' : 'false');
+    }
+    const btnRemedio = document.getElementById('btnRemedio');
+    if (btnRemedio && !simple) btnRemedio.hidden = false;
     this.updateBrainBadge();
     this._syncTtsToggle();
     if (typeof PetMotion !== 'undefined' && PetMotion.refresh) { try { PetMotion.refresh(); } catch (e) {} }

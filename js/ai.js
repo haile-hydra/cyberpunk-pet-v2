@@ -349,12 +349,17 @@ class MentePet {
       this.elogios++;
       return this.construirResposta(pet, this.fala('elogio'), '✨', { felicidade: 10, vinculo: 5 }, 3);
     }
+    // good night
+    if (/\b(good night|buenas noches|magandang gabi|boa noite)\b/.test(tnorm)) {
+      const texto = pick(en ? ['Good night! Rest well. 🌙', 'Sleep tight! I will be here. 💚'] : es ? ['¡Buenas noches! Descansa bien. 🌙', '¡Dulces sueños! Aquí estaré. 💚'] : ['Magandang gabi! Pahinga ka mabuti. 🌙', 'Matulog ka nang mahimbing! Andito lang ako. 💚']);
+      return this.construirResposta(pet, texto, '🌙', { vinculo: 2, felicidade: 2 }, 1);
+    }
     // greeting
-    if (/\b(hi|hello|hey|yo|good morning|good afternoon|good night|hola|buenos dias|buenas tardes|buenas noches|que tal|kumusta|magandang umaga|magandang gabi)\b/.test(tnorm)) {
+    if (/\b(hi|hello|hey|yo|good morning|good afternoon|hola|buenos dias|buenas tardes|que tal|kumusta|magandang umaga)\b/.test(tnorm)) {
       return this.construirResposta(pet, this.fala('saudacao') + (this.nomeDono ? (en?` Good to see you, ${this.nomeDono}!`: es?` ¡Qué bien verte, ${this.nomeDono}!`:` Ang saya makita ka, ${this.nomeDono}!`) : ''), '👋', { felicidade: 2, vinculo: 1 }, 1);
     }
     // how are you / status
-    if (/\b(how are you|how do you feel|how are u|status|como estas|como te sientes|que tal estas|estado|kamusta ka|kumusta ka|ano pakiramdam mo)\b/.test(tnorm)) {
+    if (/\b(how are you|how do you feel|how are u|are you ok|are you okay|you ok|status|como estas|como te sientes|que tal estas|estas bien|esta bien|estado|kamusta ka|kumusta ka|ano pakiramdam mo|okay ka lang|ok ka lang)\b/.test(tnorm)) {
       const humor = pet.getHumor();
       const status = this._statusLine(pet, lang);
       const prefix = en ? `I'm feeling: ${humor}` : es ? `Me siento: ${humor}` : `Pakiramdam ko: ${humor}`;
@@ -396,7 +401,7 @@ class MentePet {
       return this.construirResposta(pet, pet.higiene < 45 ? this.fala('sujo') : (en ? "I'm pretty clean! ✨" : es ? "¡Estoy bastante limpio! ✨" : "Medyo malinis naman ako! ✨"), '🧼', { vinculo: 1 });
     }
     // joke
-    if (/\b(joke|funny|chiste|broma|gracioso|biro|nakakatawa)\b/.test(tnorm)) {
+    if (/\b(joke|funny|laugh|make me laugh|chiste|broma|gracioso|hazme reir|reir|risa|biro|nakakatawa|patawa|patawanin)\b/.test(tnorm)) {
       return this.construirResposta(pet, this.fala('piada'), '😄', { felicidade: 5, vinculo: 2 }, 2);
     }
     // thanks

@@ -56,7 +56,7 @@
         <div class="hud-pill hud-pill-fire" id="hudStreakWrap" title="Sequência de dias">
           <span aria-hidden="true">🔥</span> <span id="hudStreak">0</span>
         </div>
-        <button type="button" class="icon-btn" id="btnOpenSettings" aria-label="Configurações" data-i18n-aria="hud.settingsTitle" title="Configurações">
+        <button type="button" class="icon-btn" id="btnOpenSettings" aria-label="Configurações" data-i18n-aria="hud.settingsTitle" title="Configurações" data-i18n-title="hud.settingsTitle">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L19.1 13c.1-.3.1-.7.1-1z"/></svg>
         </button>
       </div>
@@ -116,8 +116,8 @@
 
         <div class="urgent-needs" id="urgentNeeds" aria-label="Necessidades urgentes" data-i18n-aria="sim.needsAria"></div>
 
-        <!-- hidden compat hooks: full stats + XP live in Status -->
-        <div class="sr-only" aria-hidden="true">
+        <!-- compat hooks: full stats + XP (visível no modo completo) -->
+        <div class="sr-only" id="compatStatsHook" aria-hidden="true">
           <div class="pet-stats">
             <div class="stat"><span class="stat-label" data-i18n="sim.hunger">Fome</span><span class="stat-value" id="statFome">50</span><div class="stat-bar"><div class="stat-fill" id="barFome" style="width:50%"></div></div></div>
             <div class="stat"><span class="stat-label" data-i18n="sim.happiness">Felicidade</span><span class="stat-value" id="statFelicidade">60</span><div class="stat-bar"><div class="stat-fill" id="barFelicidade" style="width:60%"></div></div></div>

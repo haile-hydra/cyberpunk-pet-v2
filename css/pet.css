@@ -610,12 +610,12 @@
    Animação aplicada no sprite interno para não conflitar com transform do PetMotion no wrapper. */
 .pet-emoji-wrap.moving .pet-sprite,
 .pet-emoji-wrap.moving .pet-emoji-img,
-.pet-emoji-wrap.moving #petSvgWrap { animation: petIdle 3.5s ease-in-out infinite !important; transform-origin: 50% 85%; }
+.pet-emoji-wrap.moving #petSvgWrap { animation: petIdle 3.2s ease-in-out infinite !important; transform-origin: 50% 85%; will-change: transform; }
 @keyframes petIdle {
   0%,100% { transform: translateY(0) scale(1) rotate(0deg); }
-  25% { transform: translateY(-7px) scale(1.02) rotate(-0.6deg); }
-  50% { transform: translateY(-10px) scale(1.04) rotate(0deg); }
-  75% { transform: translateY(-6px) scale(1.02) rotate(0.6deg); }
+  20% { transform: translateY(-8px) scale(1.03) rotate(-1deg); }
+  50% { transform: translateY(-14px) scale(1.05) rotate(0deg); }
+  80% { transform: translateY(-7px) scale(1.02) rotate(1deg); }
 }
 
 /* Squash-and-stretch bounce on pet click/tap (vence .moving) */

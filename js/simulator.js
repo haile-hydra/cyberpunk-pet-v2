@@ -521,15 +521,17 @@ class Simulator {
     if (el) { el.textContent = ''; el.style.display = 'none'; }
     const speech = document.getElementById('petSpeech');
     if (!speech) return;
+    const chatOverlay = document.getElementById('chatOverlay');
+    const chatOpen = !!(chatOverlay && !chatOverlay.hidden);
     if (!this.pet.vivo) {
       const msg = (typeof t==='function'?t('sim.deadCause',{cause:this.pet.causaMorte || '?' }):`Não está mais entre nós... (causa: ${this.pet.causaMorte || 'desconhecida'})`);
       speech.textContent = msg;
-      speech.classList.add('show');
+      speech.classList.toggle('show', !chatOpen);
       return;
     }
     const fala = this.falaAtual && Date.now() < this.falaAte ? this.falaAtual : '';
     speech.textContent = fala;
-    speech.classList.toggle('show', !!fala);
+    speech.classList.toggle('show', !!fala && !chatOpen);
   }
 
   falar(texto, duracaoMs = 7000) {
@@ -668,11 +670,14 @@ class Simulator {
     const btn = document.getElementById('petChatEnviar');
     if (input) input.disabled = !vivo;
     if (btn) btn.disabled = !vivo;
+    const simple = this._isSimpleMode();
     const precisaRemedio = vivo && (p.saude < 98 || p.fome > 95 || p.higiene < 10 || p.energia <= 0 || p.felicidade <= 0);
     ['btnRemedio', 'menuRemedio'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.hidden = !precisaRemedio;
+      // No modo completo o botão de remédio fica sempre disponível; no simples só quando necessário.
+      const mostrar = simple ? precisaRemedio : vivo;
+      el.hidden = !mostrar;
       el.disabled = !vivo;
       el.classList.toggle('suggested', !!precisaRemedio);
     });

@@ -244,21 +244,22 @@ class Pet {
       const s = Math.min(restante, 1);
       restante -= s;
 
-      this.fome = limitar(this.fome + 0.4 * t.fome * s);
-      this.felicidade = limitar(this.felicidade - 0.24 * t.felicidade * s);
-      this.energia = limitar(this.energia - 0.2 * t.energia * s);
-      this.higiene = limitar(this.higiene - 0.15 * t.higiene * s);
+      // Ritmo calmo: necessidades duram horas, não minutos (sem punição).
+      this.fome = limitar(this.fome + 0.012 * t.fome * s);
+      this.felicidade = limitar(this.felicidade - 0.008 * t.felicidade * s);
+      this.energia = limitar(this.energia - 0.007 * t.energia * s);
+      this.higiene = limitar(this.higiene - 0.005 * t.higiene * s);
 
       let dano = 0;
-      if (this.fome > 95) dano += 0.07;
-      if (this.higiene < 10) dano += 0.05;
-      if (this.energia <= 0) dano += 0.04;
-      if (this.felicidade <= 0) dano += 0.03;
+      if (this.fome > 95) dano += 0.01;
+      if (this.higiene < 10) dano += 0.008;
+      if (this.energia <= 0) dano += 0.008;
+      if (this.felicidade <= 0) dano += 0.006;
 
       if (dano > 0) {
         this.saude = limitar(this.saude - dano * s);
-      } else if (this.saude < 100 && this.fome < 55 && this.felicidade > 45 && this.energia > 25 && this.higiene > 45) {
-        this.saude = limitar(this.saude + 0.12 * s);
+      } else if (this.saude < 100 && this.fome < 70 && this.felicidade > 30 && this.energia > 15 && this.higiene > 25) {
+        this.saude = limitar(this.saude + 0.05 * s);
       }
 
       if (this.saude <= 0) {
