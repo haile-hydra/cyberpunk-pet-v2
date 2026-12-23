@@ -291,7 +291,8 @@ class Simulator {
   render() {
     const vivo = this.pet.vivo;
     const expr = vivo ? this.pet.getExpressao() : 'morto';
-    const spriteEmotion = vivo ? (this.pet.getEmocao ? this.pet.getEmocao() : expr) : 'morto';
+    const baseEmotion = vivo ? (this.pet.getEmocao ? this.pet.getEmocao() : expr) : 'morto';
+    const spriteEmotion = (vivo && this._acaoEmocao) ? this._acaoEmocao : baseEmotion;
     const especie = getEspecie(this.especieId);
     const cor = especie.cor;
 
@@ -551,7 +552,8 @@ class Simulator {
     if (emoji) emoji.classList.add(cls);
     this._acaoAtual = ({comer:'feed',brincar:'play',dormir:'sleep',limpar:'clean',carinho:'pet',remedio:'med',conversar:'chat'})[tipo] || null;
     this._dormindoVisual = tipo === 'dormir';
-    if (typeof PetView !== 'undefined') { PetView.setAction(this._acaoAtual); if(this._dormindoVisual) PetView.setEmotion('dormindo'); }
+    this._acaoEmocao = ({comer:'fome', brincar:'feliz', dormir:'dormindo', limpar:'feliz', carinho:'apaixonado'})[tipo] || null;
+    if (typeof PetView !== 'undefined') { PetView.setAction(this._acaoAtual); if(this._acaoEmocao) PetView.setEmotion(this._acaoEmocao); }
 
     const rotulos = {
       comer: typeof t==='function'?t('actionLabel.comer'):'🍔 COMENDO...',
@@ -586,6 +588,7 @@ class Simulator {
       if (emoji) emoji.classList.remove(cls);
       this._acaoAtual = null;
       this._dormindoVisual = false;
+      this._acaoEmocao = null;
       if (typeof PetView !== 'undefined') PetView.setAction(null);
       if (label) { label.textContent = ''; label.classList.remove('visivel'); }
       this.render();
