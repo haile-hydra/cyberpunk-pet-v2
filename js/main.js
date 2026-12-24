@@ -2153,9 +2153,9 @@ const app = {
 
         prov.addEventListener('change', () => {
           const p = LLM_PRESETS[prov.value];
-          if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x => x.model === model.value)) model.value = p.model; if (prov.value !== 'proxy' && !base.value) base.value = p.baseUrl; }
+          if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x => x.model === model.value)) model.value = p.model; }
           base.placeholder = prov.value === 'proxy' ? 'https://.../api/chat' : '(opcional) base URL';
-          base.value = prov.value === 'proxy' ? (c.proxyUrl || '') : (base.value || p?.baseUrl || '');
+          base.value = prov.value === 'proxy' ? (c.proxyUrl || '') : (p?.baseUrl || '');
         });
         saveBtn.addEventListener('click', async () => { if (!(await sync())) return; status.textContent = tr('settings.ai.saved', 'Salvo.'); status.style.color = '#7dffb2'; });
         clearBtn.addEventListener('click', () => { key.value = ''; c.key = ''; LLM.save(); this.updateBrainBadge(); status.style.color = '#7dffb2'; status.textContent = tr('settings.ai.cleared', 'Chave removida.'); });
