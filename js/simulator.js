@@ -301,6 +301,8 @@ class Simulator {
     const spriteEmotion = (vivo && this._acaoEmocao) ? this._acaoEmocao : baseEmotion;
     const especie = getEspecie(this.especieId);
     const cor = especie.cor;
+    const acc = (typeof gameState !== 'undefined' && gameState && gameState.equipped) ? gameState.equipped : {};
+    if (typeof PetView !== 'undefined' && PetView.renderAccessoriesOverlay) PetView.renderAccessoriesOverlay(acc, this.especieId);
 
     const emojiEl = document.getElementById('petEmoji');
     const customImg = document.getElementById('petCustomImg');
@@ -330,7 +332,6 @@ class Simulator {
         emojiEl.className = 'pet-emoji pet-emoji-wrap' + (vivo ? '' : ' morto') + (keep.length ? ' ' + keep.join(' ') : '');
         if (typeof PetView !== 'undefined' && svgWrap) {
           if (!svgWrap.dataset.mounted) { PetView.mount(svgWrap); svgWrap.dataset.mounted = '1'; }
-          const acc = (typeof gameState !== 'undefined' && gameState.equipped) ? gameState.equipped : {};
           PetView.render({ especieId: this.especieId, emotion: spriteEmotion, action: this._acaoAtual || null, phase: (this.pet.getFase?this.pet.getFase():'Bebê'), accessories: acc, customImage: false, sleeping: this._dormindoVisual || false });
         } else {
           if (svgWrap) svgWrap.style.display = 'none';

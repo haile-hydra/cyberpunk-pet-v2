@@ -1849,22 +1849,56 @@ const app = {
   openBag() {
     if (!this.game) return;
     const wrap = document.createElement('div');
-    const grid = document.createElement('div'); grid.className='inv-grid';
-    const ids = Object.keys(this.game.inventory);
-    if (!ids.length) { const p=document.createElement('p'); p.style.color='#aaa'; p.textContent=typeof t==='function'?t('shop.emptyBag'):'Your bag is empty.'; wrap.appendChild(p); this.openModal(typeof t==='function'?t('hud.bagTitle'):'Bag', wrap); return; }
-    ids.forEach(id=>{
-      const item = SHOP_ITEMS[id]; if(!item) return;
-      const el = document.createElement('div'); el.className='inv-item';
-      const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
-      const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=typeof t==='function'?t(item.nameKey):id;
-      const countEl=document.createElement('div'); countEl.className='count'; countEl.textContent='x'+this.game.inventory[id];
-      el.append(iconEl,nameEl,countEl);
-      const btn = document.createElement('button'); btn.type='button'; btn.textContent = typeof t==='function'?t('shop.use'):'Use';
-      btn.addEventListener('click', ()=> this.useInventoryItem(id));
-      el.appendChild(btn); grid.appendChild(el);
-    });
-    wrap.appendChild(grid);
-    this.openModal(typeof t==='function'?t('hud.bagTitle'):'Bag', wrap);
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
+    const invIds = Object.keys(this.game.inventory).filter(id => SHOP_ITEMS[id]);
+    const cosmetics = (this.game.owned || []).filter(id => SHOP_ITEMS[id] && SHOP_ITEMS[id].kind === 'cosmetic');
+    if (!invIds.length && !cosmetics.length) {
+      const p=document.createElement('p'); p.style.color='#aaa'; p.textContent=tr('shop.emptyBag','Your bag is empty.');
+      wrap.appendChild(p); this.openModal(tr('hud.bagTitle','Bag'), wrap); return;
+    }
+    if (invIds.length) {
+      const grid = document.createElement('div'); grid.className='inv-grid';
+      invIds.forEach(id=>{
+        const item = SHOP_ITEMS[id];
+        const el = document.createElement('div'); el.className='inv-item';
+        const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
+        const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=tr(item.nameKey, id);
+        const countEl=document.createElement('div'); countEl.className='count'; countEl.textContent='x'+this.game.inventory[id];
+        el.append(iconEl,nameEl,countEl);
+        const btn = document.createElement('button'); btn.type='button'; btn.textContent = tr('shop.use','Use');
+        btn.addEventListener('click', ()=> this.useInventoryItem(id));
+        el.appendChild(btn); grid.appendChild(el);
+      });
+      wrap.appendChild(grid);
+    }
+    if (cosmetics.length) {
+      const heading = document.createElement('div'); heading.className='shop-section-title'; heading.textContent = tr('shop.section.cos','Cosmetics');
+      wrap.appendChild(heading);
+      const grid = document.createElement('div'); grid.className='inv-grid';
+      cosmetics.forEach(id=>{
+        const item = SHOP_ITEMS[id];
+        const equipped = this.game.equipped[item.slot] === item.id;
+        const el = document.createElement('div'); el.className='inv-item cosmetic' + (equipped ? ' equipped' : '');
+        const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
+        const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=tr(item.nameKey, id);
+        el.append(iconEl, nameEl);
+        if (equipped) {
+          const stateEl=document.createElement('div'); stateEl.className='count'; stateEl.textContent='✓ ' + tr('shop.equipped','Equipped');
+          el.appendChild(stateEl);
+        }
+        const btn = document.createElement('button'); btn.type='button';
+        btn.textContent = equipped ? tr('shop.unequip','Unequip') : tr('shop.equip','Equip');
+        btn.setAttribute('aria-pressed', equipped ? 'true' : 'false');
+        btn.addEventListener('click', ()=>{
+          if (equipped) this.game.unequip(item.slot); else this.game.equip(item.id);
+          if (window.sim) window.sim.render();
+          this.openBag();
+        });
+        el.appendChild(btn); grid.appendChild(el);
+      });
+      wrap.appendChild(grid);
+    }
+    this.openModal(tr('hud.bagTitle','Bag'), wrap);
   },
 
   useInventoryItem(id) {
