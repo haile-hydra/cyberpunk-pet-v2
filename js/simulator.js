@@ -366,7 +366,9 @@ class Simulator {
     const tr = (k, vars) => (typeof t === 'function' ? t(k, vars) : k);
     const moodText = document.getElementById('stageMoodText');
     if (moodText) {
-      const moodLabel = (!vivo || !mood || mood === 'neutro') ? '' : tr('sim.mood.' + mood);
+      const tapHint = document.getElementById('petTapHint');
+      const tapHintVisible = !!(tapHint && !tapHint.hidden);
+      const moodLabel = (tapHintVisible || !vivo || !mood || mood === 'neutro') ? '' : tr('sim.mood.' + mood);
       if (moodText.textContent !== moodLabel) moodText.textContent = moodLabel;
     }
 

@@ -316,6 +316,7 @@ const app = {
       navPet.classList.toggle('active', isStage);
       if (isStage) navPet.setAttribute('aria-current', 'page');
     }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     this.closeMenu();
     this.closeChat();
     this.closeModal();
@@ -450,6 +451,7 @@ const app = {
     const rf = this._chatReturnFocus;
     this._chatReturnFocus = null;
     if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (window.sim && typeof window.sim.atualizarHumor === 'function') window.sim.atualizarHumor();
   },
   _syncTtsToggle() {
@@ -1602,6 +1604,7 @@ const app = {
     });
     const names = {quarto: (typeof t==='function'?t('room.bedroom'):'Quarto'), cozinha:(typeof t==='function'?t('room.kitchen'):'Cozinha'), banheiro:(typeof t==='function'?t('room.bathroom'):'Banheiro'), play:(typeof t==='function'?t('room.play'):'Play')};
     const el = document.getElementById('sceneName'); if (el) el.textContent = names[room] || room;
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (typeof PetView !== 'undefined' && PetView.setRoom) PetView.setRoom(room);
   },
 
@@ -1772,6 +1775,7 @@ const app = {
       this._modalReturnFocus = document.activeElement;
       if (typeof MiniGames !== 'undefined') MiniGames.stop();
     }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (tEl) tEl.textContent = title;
     body.innerHTML = '';
     if (typeof contentEl === 'string') body.textContent = contentEl;
@@ -1792,6 +1796,7 @@ const app = {
     if (overlay) overlay.hidden = true;
     if (typeof MiniGames !== 'undefined') MiniGames.stop();
     if (!wasOpen) return;
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     this._syncBodyLock();
     const rf = this._modalReturnFocus;
     this._modalReturnFocus = null;
