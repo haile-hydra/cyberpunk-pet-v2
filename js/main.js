@@ -1822,6 +1822,10 @@ const app = {
     const note = document.createElement('p'); note.className = 'sheet-desc';
     note.textContent = tr('shop.noRealMoney', null, 'Moedas do jogo — sem dinheiro real.');
     wrap.appendChild(note);
+    const balEl = document.createElement('div');
+    balEl.className = 'sheet-desc';
+    balEl.textContent = tr('shop.balance', { n: this.game.coins }, `🪙 ${this.game.coins}`);
+    wrap.appendChild(balEl);
     sections.forEach(sec=>{
       const h = document.createElement('div'); h.className='shop-section-title'; h.textContent=sec.label; wrap.appendChild(h);
       const grid = document.createElement('div'); grid.className='shop-grid';
