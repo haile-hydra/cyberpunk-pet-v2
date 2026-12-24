@@ -1475,13 +1475,15 @@ const app = {
       const hint = byId('petTapHint');
       if (hint) hint.hidden = true;
       if (!window.sim || !window.sim.pet || !window.sim.pet.vivo) return;
+      const agora = Date.now();
+      const recompensa = !this.game || typeof this.game.canRewardTap !== 'function' || this.game.canRewardTap(agora);
       if (typeof PetView !== 'undefined' && PetView.setEmotion) {
         PetView.setEmotion('apaixonado');
         setTimeout(()=>{ if(window.sim) window.sim.render(); }, 900);
       }
       // Bounce + squash-and-stretch no pet do topo
       try { const wrap = document.getElementById('petEmoji'); if (wrap) { wrap.classList.add('bounce'); setTimeout(()=>wrap.classList.remove('bounce'), 550); } } catch(e) {}
-      window.sim.acao('carinho');
+      window.sim.acao('carinho', { recompensa, toque: true, agora });
     };
     const screen = byId('petScreen');
     if (screen) {
@@ -1601,9 +1603,15 @@ const app = {
     if (typeof PetView !== 'undefined' && PetView.setRoom) PetView.setRoom(room);
   },
 
-  onPetAction(actionName, tipo) {
+  onPetAction(actionName, tipo, opcoes = {}) {
     if (!this.game) return;
-    this.game.trackAction(actionName);
+    const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
+    if (opts.recompensa !== false) {
+      if (opts.toque && typeof this.game.registerTapReward === 'function') {
+        this.game.registerTapReward(opts.agora || Date.now());
+      }
+      this.game.trackAction(actionName);
+    }
     const roomMap = { alimentar:'cozinha', brincar:'play', dormir:'quarto', limpar:'banheiro', carinho:'quarto', remedio:'banheiro' };
     if (roomMap[actionName]) this.setRoom(roomMap[actionName]);
     this.renderHUD();

@@ -128,12 +128,13 @@ class Simulator {
     this.salvar();
   }
 
-  acao(tipo) {
+  acao(tipo, opcoes = {}) {
     if (!this.pet.vivo) {
       this.log(typeof t==='function'?t('msg.dead'):'O pet não está mais vivo. Use "Novo pet" para recomeçar.');
       return;
     }
     if (!this.ativo) return;
+    const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
     const metodos = {
       comer: 'alimentar',
       brincar: 'brincar',
@@ -145,7 +146,7 @@ class Simulator {
     const m = metodos[tipo];
     if (!m || typeof this.pet[m] !== 'function') return;
 
-    const resultado = this.pet[m]();
+    const resultado = this.pet[m](opts);
     if (!resultado.ok) {
       this.log(resultado.msg);
       if (typeof ui !== 'undefined' && ui.mostrarNotificacao) ui.mostrarNotificacao(resultado.msg, 'erro');
@@ -162,7 +163,7 @@ class Simulator {
       }
       if (resultado.niveis > 0) this.avisarNivel();
       if (typeof AudioSys!=='undefined') { AudioSys.sfx(({comer:'feed',brincar:'play',dormir:'sleep',limpar:'clean',carinho:'pet',remedio:'med'})[tipo]||'click'); if(fala) AudioSys.speak(fala, this.especieId); }
-      if (typeof app!=='undefined' && app.onPetAction) app.onPetAction(m, tipo);
+      if (typeof app!=='undefined' && app.onPetAction) app.onPetAction(m, tipo, opts);
     }
     this.render();
     this.salvar();
