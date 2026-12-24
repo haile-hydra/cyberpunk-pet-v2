@@ -1,6 +1,5 @@
-const CACHE = 'cyberpunk-pet-v2-14';
+const CACHE = 'cyberpunk-pet-v2-15';
 const ASSETS = [
-  './',
   './index.html',
   './css/style.css',
   './css/cyberpunk.css',
@@ -36,15 +35,12 @@ const ASSETS = [
   './assets/images/icons/jogos.webp',
   './assets/images/icons/loja.webp',
   './assets/images/icons/missoes.webp',
-  './assets/images/montagem/.gitkeep',
-  './assets/images/pets/.gitkeep',
   './assets/images/pets/dragao/adulto.webp',
   './assets/images/pets/alien/adulto-apaixonado.webp',
   './assets/images/pets/alien/adulto-bravo.webp',
   './assets/images/pets/alien/adulto-dormindo.webp',
   './assets/images/pets/alien/adulto-feliz.webp',
   './assets/images/pets/alien/adulto-fome.webp',
-  './assets/images/pets/alien/adulto-neutro.webp',
   './assets/images/pets/alien/adulto-triste.webp',
   './assets/images/pets/alien/adulto.webp',
   './assets/images/pets/alien/bebe-apaixonado.webp',
@@ -60,7 +56,6 @@ const ASSETS = [
   './assets/images/pets/alien/jovem-dormindo.webp',
   './assets/images/pets/alien/jovem-feliz.webp',
   './assets/images/pets/alien/jovem-fome.webp',
-  './assets/images/pets/alien/jovem-neutro.webp',
   './assets/images/pets/alien/jovem-triste.webp',
   './assets/images/pets/alien/jovem.webp',
   './assets/images/pets/alien/lendario-apaixonado.webp',
@@ -68,7 +63,6 @@ const ASSETS = [
   './assets/images/pets/alien/lendario-dormindo.webp',
   './assets/images/pets/alien/lendario-feliz.webp',
   './assets/images/pets/alien/lendario-fome.webp',
-  './assets/images/pets/alien/lendario-neutro.webp',
   './assets/images/pets/alien/lendario-triste.webp',
   './assets/images/pets/alien/lendario.webp',
   './assets/images/pets/dragao/adulto-apaixonado.webp',
@@ -189,7 +183,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
+  // Precache tolerante: cada asset é cacheado individualmente; um 404/erro de
+  // rede em um arquivo não impede os demais de ficarem disponíveis offline.
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => Promise.all(ASSETS.map(asset => cache.add(asset).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
