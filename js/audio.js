@@ -25,25 +25,31 @@ const AudioSys = {
   },
   tone(freq=440, dur=0.12, type='sine', vol=0.2, slide=0) {
     const ctx = this.ensure(); if (!ctx) return;
+    const ganho = vol * this.volume;
+    // exponentialRampToValueAtTime exige valor > 0; com volume 0 (mudo) não toca.
+    if (!(ganho > 0)) return;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, ctx.currentTime);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq+slide), ctx.currentTime+dur);
     g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(vol*this.volume, ctx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(ganho, ctx.currentTime+0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
     o.connect(g); g.connect(ctx.destination);
     o.start(); o.stop(ctx.currentTime+dur+0.02);
   },
   noise(dur=0.1, vol=0.08) {
     const ctx = this.ensure(); if (!ctx) return;
+    const ganho = vol * this.volume;
+    // idem: sem ganho positivo não há rampa exponencial válida.
+    if (!(ganho > 0)) return;
     const bufferSize = ctx.sampleRate * dur;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i=0;i<bufferSize;i++) data[i]=Math.random()*2-1;
     const src = ctx.createBufferSource(); src.buffer = buffer;
-    const g = ctx.createGain(); g.gain.value = vol*this.volume;
+    const g = ctx.createGain(); g.gain.value = ganho;
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
     src.connect(g); g.connect(ctx.destination); src.start();
   },
