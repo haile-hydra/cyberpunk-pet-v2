@@ -990,6 +990,8 @@ const app = {
           const sprite = (faseFile === 'bebe') ? 'bebe-neutro.webp' : `${faseFile}.webp`;
           img.src = `assets/images/pets/${esp}/${sprite}`;
         }
+        // Alt acompanha o pet ativo (nome próprio), não o preview do criador.
+        img.alt = window.sim.pet.nome || (def && def.nome) || '';
       }
     } catch(e) {}
     this.syncPetMotionClass();
