@@ -425,10 +425,15 @@ const app = {
     this._menuReturnFocus = null;
     if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
   },
+  _rolarChatAoFim() {
+    const chat = document.getElementById('petChatMessages');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  },
   openChat() {
     const o = document.getElementById('chatOverlay'); if (!o) return;
     this._chatReturnFocus = document.activeElement;
     o.hidden = false;
+    this._rolarChatAoFim();
     this._syncBodyLock();
     const name = (window.sim && window.sim.pet && window.sim.pet.nome) ? window.sim.pet.nome : 'Pet';
     const n = document.getElementById('chatPetName'); if (n) n.textContent = name;
@@ -1606,6 +1611,7 @@ const app = {
     const el = document.getElementById('sceneName'); if (el) el.textContent = names[room] || room;
     if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (typeof PetView !== 'undefined' && PetView.setRoom) PetView.setRoom(room);
+    this._rolarChatAoFim();
   },
 
   onPetAction(actionName, tipo, opcoes = {}) {
