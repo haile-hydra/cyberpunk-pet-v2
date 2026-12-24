@@ -2157,6 +2157,29 @@ const app = {
     this.openModal(tr('hud.settingsTitle', 'Configurações'), wrap);
   },
 
+  // No modo simples o hook de estatísticas fica invisível (sr-only + aria-hidden);
+  // seus botões não podem continuar na ordem de foco do Tab.
+  _setStatsHookHidden(statsHook, hidden) {
+    statsHook.classList.toggle('sr-only', hidden);
+    statsHook.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+    if (hidden) statsHook.setAttribute('inert', '');
+    else statsHook.removeAttribute('inert');
+    statsHook.querySelectorAll('button, a[href], input, select, textarea, [tabindex]').forEach(el => {
+      if (hidden) {
+        if (!el.hasAttribute('data-tabindex-original')) {
+          const atual = el.getAttribute('tabindex');
+          el.setAttribute('data-tabindex-original', atual === null ? '' : atual);
+        }
+        el.setAttribute('tabindex', '-1');
+      } else if (el.hasAttribute('data-tabindex-original')) {
+        const original = el.getAttribute('data-tabindex-original');
+        if (original === '') el.removeAttribute('tabindex');
+        else el.setAttribute('tabindex', original);
+        el.removeAttribute('data-tabindex-original');
+      }
+    });
+  },
+
   applySettings() {
     if (!this.game) return;
     const s = this.game.settings;
@@ -2178,10 +2201,7 @@ const app = {
     const inputArea = document.getElementById('petChatInputArea');
     if (inputArea) inputArea.hidden = simple;
     const statsHook = document.getElementById('compatStatsHook');
-    if (statsHook) {
-      statsHook.classList.toggle('sr-only', simple);
-      statsHook.setAttribute('aria-hidden', simple ? 'true' : 'false');
-    }
+    if (statsHook) this._setStatsHookHidden(statsHook, simple);
     const btnRemedio = document.getElementById('btnRemedio');
     if (btnRemedio && !simple) btnRemedio.hidden = false;
     this.updateBrainBadge();
