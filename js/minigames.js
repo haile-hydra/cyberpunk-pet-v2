@@ -202,6 +202,7 @@ const MiniGames = {
     const pauseBtn = wrap.querySelector('#mgPause');
     const calmBtn = wrap.querySelector('#mgCalm');
     let seq = [], input = [], round = 1, score = 0, locked = true, over = false, paused = false;
+    let phase = 'starting'; // starting | between | showing | input
     let seqTimer = null, nextTimer = null, flashTimers = [];
     const buttons = icons.map((ic, i) => {
       const b = document.createElement('button');
@@ -225,8 +226,17 @@ const MiniGames = {
       if (window.AudioSys) AudioSys.tone(300 + i * 120, 0.12, 'sine', 0.1);
       flashTimers.push(setTimeout(() => { b.classList.remove('flash'); }, calm ? 520 : 380));
     }
+    function agendarProxima(delay, fase) {
+      if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
+      phase = fase;
+      nextTimer = setTimeout(() => {
+        nextTimer = null;
+        if (!paused && !over) nextRound();
+      }, delay);
+    }
     function playSeq() {
       locked = true; input = [];
+      phase = 'showing';
       clearTimers();
       msg.textContent = tr('mg.mem.watch', 'Observe...');
       const stepMs = calm ? 1050 : 760;
@@ -236,7 +246,10 @@ const MiniGames = {
         flash(seq[i]); i++;
         if (i >= seq.length) {
           clearInterval(seqTimer); seqTimer = null;
-          if (!paused && !over) { locked = false; msg.textContent = tr('mg.mem.go', 'Sua vez!'); }
+          if (!paused && !over) {
+            locked = false; phase = 'input';
+            msg.textContent = tr('mg.mem.go', 'Sua vez!');
+          }
         }
       }, stepMs);
     }
@@ -255,9 +268,18 @@ const MiniGames = {
         clearTimers();
         locked = true;
         msg.textContent = tr('mg.paused', 'Pausado');
+      } else if (phase === 'showing') {
+        playSeq(); // pausou no meio da sequência: recomeça a mesma rodada
+      } else if (phase === 'starting') {
+        msg.textContent = tr('mg.mem.ready', 'Prepare-se...');
+        agendarProxima(700, 'starting');
+      } else if (phase === 'between') {
+        locked = true;
+        msg.textContent = tr('mg.mem.go', 'Sua vez!');
+        agendarProxima(calm ? 1000 : 750, 'between');
       } else {
-        msg.textContent = tr('mg.mem.watch', 'Observe...');
-        playSeq();
+        locked = false;
+        msg.textContent = tr('mg.mem.go', 'Sua vez!');
       }
     }
     function press(i) {
@@ -281,7 +303,7 @@ const MiniGames = {
           return;
         }
         locked = true; msg.textContent = tr('mg.mem.go', 'Sua vez!');
-        nextTimer = setTimeout(() => { if (!paused && !over) nextRound(); }, calm ? 1000 : 750);
+        agendarProxima(calm ? 1000 : 750, 'between');
       }
     }
     pauseBtn.addEventListener('click', () => setPaused(!paused));
@@ -289,10 +311,10 @@ const MiniGames = {
       calm = !calm;
       calmBtn.setAttribute('aria-pressed', calm ? 'true' : 'false');
       ui.mostrarNotificacao(calm ? tr('mg.calm.on', 'Modo calmo ligado') : tr('mg.calm.off', 'Modo calmo desligado'), 'info');
-      if (!paused && !over && locked && seq.length) playSeq();
+      if (!paused && !over && phase === 'showing') playSeq();
     });
     msg.textContent = tr('mg.mem.ready', 'Prepare-se...');
-    nextTimer = setTimeout(nextRound, 700);
+    agendarProxima(700, 'starting');
     return {
       stop() {
         over = true; paused = true; clearTimers();
