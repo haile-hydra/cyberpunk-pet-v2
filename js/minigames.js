@@ -46,7 +46,7 @@ const MiniGames = {
       hint.textContent = calm ? tr('mg.catch.calmHint', 'Sem reflexos: pegue os pacotes no seu ritmo') : tr('mg.catch.hint', 'Use ◀ ▶ ou toque');
     };
     syncHint();
-    let score = 0, time = 30, lives = 3, running = true, paused = false, ended = false;
+    let score = 0, time = 30, lives = 3, running = true, paused = false, ended = false, calmBonusDado = false;
     const player = { x: 270, w: 60, h: 14, y: 290 };
     const items = [];
     let left = false, right = false, spawn = 0, last = 0, raf = 0, timer = 0;
@@ -166,7 +166,8 @@ const MiniGames = {
       calm = !calm;
       calmBtn.setAttribute('aria-pressed', calm ? 'true' : 'false');
       syncHint();
-      if (calm && time < 45) { time += 30; timeEl.textContent = time; }
+      // Bônus de tempo do modo calmo: só uma vez por partida.
+      if (calm && !calmBonusDado && time < 45) { calmBonusDado = true; time += 30; timeEl.textContent = time; }
       ui.mostrarNotificacao(calm ? tr('mg.calm.on', 'Modo calmo ligado') : tr('mg.calm.off', 'Modo calmo desligado'), 'info');
       draw();
     });
