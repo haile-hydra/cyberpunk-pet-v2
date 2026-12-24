@@ -361,6 +361,8 @@ const PREFERENCIAS = {
   alien: { comida: 'sopa de estrelas', brincadeira: 'contar estrelas e ouvir histórias da Terra', sonho: 'mostrar meu planeta de luzes verdes para você' }
 };
 
+const CHAT_INTENCAO_COOLDOWN_MS = 1000;
+
 class MentePet {
   constructor(especieId = 'tamagotchi', memoria = {}) {
     this.especieId = ESPECIES[especieId] ? especieId : 'tamagotchi';
@@ -369,12 +371,21 @@ class MentePet {
     this.ultimoAssunto = typeof memoria.ultimoAssunto === 'string' ? memoria.ultimoAssunto.slice(0, 80) : '';
     this.elogios = Number.isFinite(memoria.elogios) ? memoria.elogios : 0;
     this.pediuNome = Boolean(memoria.pediuNome);
+    this._ultimaIntencaoCare = {};
     this.historico = Array.isArray(memoria.historico)
       ? memoria.historico
           .filter(m => m && (m.quem === 'user' || m.quem === 'pet') && typeof m.texto === 'string')
           .slice(-24)
           .map(m => ({ quem: m.quem, texto: m.texto.slice(0, 500) }))
       : [];
+  }
+
+  _emCooldownIntencao(key) {
+    const agora = Date.now();
+    const ultima = this._ultimaIntencaoCare[key] || 0;
+    if (agora - ultima < CHAT_INTENCAO_COOLDOWN_MS) return true;
+    this._ultimaIntencaoCare[key] = agora;
+    return false;
   }
 
   get voz() {
@@ -742,6 +753,8 @@ class MentePet {
 
     if (!t) return this.construirResposta(pet, 'Diz alguma coisa! Eu estou ouvindo. 👂', '💬');
 
+    const temPergunta = t.includes('?');
+
     const falaDoPet = /\b(voce|vc|tu)\b/.test(t);
     const mencionaDono = /\b(estou|to|me sinto|ando|tive|fiquei)\b/.test(t);
 
@@ -766,18 +779,18 @@ class MentePet {
     }
 
     // 4. Ofensa
-    if (/\b(burro|burra|feio|feia|chato|chata|idiota|inutil|bobo|boba|horrivel|lerdo|lerda|cala a boca|te odeio|odeio voce|odeio vc)\b/.test(t)) {
+    if (/\b(burro|burra|feio|feia|chato|chata|idiota|inutil|bobo|boba|horrivel|lerdo|lerda|cala a boca|te odeio|odeio voce|odeio vc)\b/.test(t) && !temPergunta) {
       return this.construirResposta(pet, this.fala('insulto'), '💔', { felicidade: -10, vinculo: -6 });
     }
 
     // 5. Elogio
-    if (/\b(lindo|linda|fofo|fofa|fofinho|fofinha|bonito|bonita|inteligente|esperto|esperta|incrivel|legal|demais|maravilhoso|maravilhosa|melhor|adoravel|top|genial|brilhante|perfeito|perfeita)\b/.test(t)) {
+    if (/\b(lindo|linda|fofo|fofa|fofinho|fofinha|bonito|bonita|inteligente|esperto|esperta|incrivel|legal|demais|maravilhoso|maravilhosa|melhor|adoravel|top|genial|brilhante|perfeito|perfeita)\b/.test(t) && !temPergunta) {
       this.elogios++;
       return this.construirResposta(pet, this.fala('elogio'), '✨', { felicidade: 10, vinculo: 5 }, 3);
     }
 
     // 6. Carinho / amizade / amor
-    if (/\b(te amo|amo voce|amo vc|te adoro|adoro voce|adoro vc|gosto de voce|gosto de vc|gosto muito de voce|gosto muito de vc|querido|querida|amor|meu bem|carinho|abraco|abracar|beijo|beijinho|saudade|sinto sua falta|voce e especial|voce e meu amigo|voce e minha amiga|meu amigo|minha amiga|melhor amigo|melhor amiga|companheiro|companheira|parceiro|parceira|amigo|amiga)\b/.test(t)) {
+    if (/\b(te amo|amo voce|amo vc|te adoro|adoro voce|adoro vc|gosto de voce|gosto de vc|gosto muito de voce|gosto muito de vc|querido|querida|amor|meu bem|carinho|abraco|abracar|beijo|beijinho|saudade|sinto sua falta|voce e especial|voce e meu amigo|voce e minha amiga|meu amigo|minha amiga|melhor amigo|melhor amiga|companheiro|companheira|parceiro|parceira|amigo|amiga)\b/.test(t) && !temPergunta && !this._emCooldownIntencao('afeto')) {
       const texto = this.fala('amigo');
       const extra = /te amo|amo voce|amo vc|beijo|beijinho/.test(t) ? this.fala('carinho') : '';
       return this.construirResposta(pet, extra ? `${texto} ${extra}` : texto, '💖', { felicidade: 12, vinculo: 8 }, 5);
@@ -785,7 +798,7 @@ class MentePet {
 
     // 7. Dono triste / precisando de apoio
     const tristezaDono = /\b(triste|deprimido|deprimida|sozinho|sozinha|chorando|chorei|pessimo|pessima|estressado|estressada|ansioso|ansiosa|problema|dificil|sofrendo|sem forcas|desanimado|desanimada|mal|cansado|cansada)\b/.test(t);
-    if (tristezaDono && (mencionaDono || !falaDoPet)) {
+    if (!temPergunta && tristezaDono && (mencionaDono || !falaDoPet)) {
       const apoio = escolher([
         `Ei${this.nomeDono ? ', ' + this.nomeDono : ''}, eu estou aqui com você. Respira fundo. Quer me contar o que aconteceu? 💚`,
         'Sinto muito que você esteja passando por isso... Eu sou só um bichinho digital, mas meu carinho por você é de verdade. Quer conversar?',
@@ -796,7 +809,7 @@ class MentePet {
     }
 
     // 8. Dono compartilhando alegria
-    if (/\b(estou feliz|to feliz|estou bem|to bem|estou otimo|estou otima|consegui|ganhei|passei|novidade boa|que dia bom)\b/.test(t)) {
+    if (/\b(estou feliz|to feliz|estou bem|to bem|estou otimo|estou otima|consegui|ganhei|passei|novidade boa|que dia bom)\b/.test(t) && !temPergunta) {
       const resposta = escolher([
         `Que alegria${this.nomeDono ? ', ' + this.nomeDono : ''}! Sua felicidade também me deixa feliz! 🎉`,
         'Oba! Isso merece uma comemoração! Conta tudo pra mim! ✨',
@@ -806,7 +819,7 @@ class MentePet {
     }
 
     // 9. Comida (alimenta virtualmente pelo chat)
-    if (/\b(comida|comer|fome|faminto|faminta|lanche|pizza|hamburguer|biscoito|biscoitinho|petisco|racao|fruta|bolo|doce|almoco|jantar|cafe|maca|cenoura|peixe|sache|atum|pao de queijo|nham)\b/.test(t)) {
+    if (/\b(comida|comer|fome|faminto|faminta|lanche|pizza|hamburguer|biscoito|biscoitinho|petisco|racao|fruta|bolo|doce|almoco|jantar|cafe|maca|cenoura|peixe|sache|atum|pao de queijo|nham)\b/.test(t) && !temPergunta && !this._emCooldownIntencao('comida')) {
       if (pet.fome <= 5) {
         return this.construirResposta(pet, 'Estou de barriga cheia, mas obrigado por pensar em mim! 🥰', '🍽️', { felicidade: 4, vinculo: 2 }, 1);
       }
@@ -814,7 +827,7 @@ class MentePet {
     }
 
     // 10. Brincar
-    if (/\b(brincar|brincadeira|jogar|jogo|passear|correr|bola|diversao|se divertir|aventura)\b/.test(t)) {
+    if (/\b(brincar|brincadeira|jogar|jogo|passear|correr|bola|diversao|se divertir|aventura)\b/.test(t) && !temPergunta) {
       if (pet.energia < 12) {
         return this.construirResposta(pet, 'Eu adoraria, mas estou sem energia... podemos brincar depois de um cochilo? 😴', '😴', { vinculo: 1 });
       }
@@ -822,7 +835,7 @@ class MentePet {
     }
 
     // 11. Dormir / boa noite
-    if (/\b(dormir|sono|dormindo|cochilar|cochilo|descansar|boa noite|soneca)\b/.test(t)) {
+    if (/\b(dormir|sono|dormindo|cochilar|cochilo|descansar|boa noite|soneca)\b/.test(t) && !temPergunta && !this._emCooldownIntencao('dormir')) {
       if (pet.energia >= 95) {
         return this.construirResposta(pet, 'Não estou com sono, mas posso ficar quietinho do seu lado enquanto você descansa. 💤', '🌙', { felicidade: 2, vinculo: 2 }, 1);
       }
