@@ -643,8 +643,10 @@
 /* Sleep pose - slow, almost stopped (mood-dormindo + tema calmo) */
 .pet-emoji-wrap.sleeping .pet-sprite,
 .pet-emoji-wrap.sleeping .pet-emoji-img,
-.pet-emoji-wrap.sleeping #petSvgWrap { animation: petSleep 4s ease-in-out infinite !important; transform-origin: 50% 85%; }
-@keyframes petSleep { 0%,100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.98) rotate(-1deg); opacity: 0.85; } }
+.pet-emoji-wrap.sleeping #petSvgWrap,
+.pet-emoji-wrap.acao-dormir .pet-sprite,
+.pet-emoji-wrap.acao-dormir #petSvgWrap { animation: petSleep 4s ease-in-out infinite !important; transform-origin: 50% 85%; }
+@keyframes petSleep { 0%,100% { transform: rotate(72deg) translate(10%, 14%) scale(0.96); opacity: 0.92; } 50% { transform: rotate(68deg) translate(10%, 16%) scale(0.94); opacity: 0.85; } }
 
 /* Zzz floating above sleeping pet */
 .pet-emoji-wrap .zzz-float { animation: zzzFloat 2.4s ease-in-out infinite; }
@@ -657,6 +659,8 @@ html.reduce-motion .pet-emoji-wrap.moving #petSvgWrap,
 html.reduce-motion .pet-emoji-wrap.sleeping .pet-sprite,
 html.reduce-motion .pet-emoji-wrap.sleeping .pet-emoji-img,
 html.reduce-motion .pet-emoji-wrap.sleeping #petSvgWrap,
+html.reduce-motion .pet-emoji-wrap.acao-dormir .pet-sprite,
+html.reduce-motion .pet-emoji-wrap.acao-dormir #petSvgWrap,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-sprite,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-emoji-img,
 html.reduce-motion .pet-emoji-wrap.bounce #petSvgWrap,
@@ -677,6 +681,8 @@ html.reduce-motion .pet-emoji-wrap.com-sprite.acao-carinho .pet-sprite { animati
   .pet-emoji-wrap.sleeping .pet-sprite,
   .pet-emoji-wrap.sleeping .pet-emoji-img,
   .pet-emoji-wrap.sleeping #petSvgWrap,
+  .pet-emoji-wrap.acao-dormir .pet-sprite,
+  .pet-emoji-wrap.acao-dormir #petSvgWrap,
   .pet-emoji-wrap.bounce .pet-sprite,
   .pet-emoji-wrap.bounce .pet-emoji-img,
   .pet-emoji-wrap.bounce #petSvgWrap { animation: none !important; }
@@ -712,7 +718,7 @@ html.reduce-motion .pet-emoji-wrap.com-sprite.acao-carinho .pet-sprite { animati
 @keyframes imgEat { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(7deg) translateY(5px) scale(1.02); } }
 @keyframes imgShake { 0%, 100% { transform: rotate(-4deg) translateX(-3px); } 50% { transform: rotate(4deg) translateX(3px); } }
 @keyframes imgTremble { 0%, 100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(-2px) rotate(-1.5deg); } 75% { transform: translateX(2px) rotate(1.5deg); } }
-@keyframes imgSleepTilt { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(0.99); } 50% { transform: rotate(8deg) translateY(6px) scale(0.975); } }
+@keyframes imgSleepTilt { 0%, 100% { transform: rotate(72deg) translate(10%, 14%) scale(0.96); } 50% { transform: rotate(68deg) translate(10%, 16%) scale(0.94); } }
 @keyframes imgWiggle { 0%, 100% { transform: rotate(-3deg) scale(1.02); } 50% { transform: rotate(3deg) scale(1.05) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .pet-emoji-wrap.com-imagem.acao-comer .pet-emoji-img,

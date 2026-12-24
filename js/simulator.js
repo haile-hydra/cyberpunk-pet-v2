@@ -352,6 +352,7 @@ class Simulator {
       screen.classList.toggle('mood-sad', vivo && (this.pet.felicidade < 30 || this.pet.getHumor()==='triste'));
       screen.classList.toggle('mood-critical', vivo && (this.pet.saude < 30 || this.pet.fome > 85));
     }
+    if (emojiEl) emojiEl.classList.toggle('sleeping', !!this._dormindoVisual && vivo);
     let mood = 'neutro';
     if (!vivo) mood = 'morto';
     else if (this._dormindoVisual) mood = 'dormindo';

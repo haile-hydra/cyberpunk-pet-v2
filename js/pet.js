@@ -353,7 +353,6 @@ class Pet {
     if (this.energia >= 98) return this.falha(typeof t==='function'?t('pet.notSleepy'):'O pet não está com sono agora.');
     const bonus = Math.round(40 * this.tracos.dormir);
     this.energia = limitar(this.energia + bonus);
-    this.fome = limitar(this.fome + 8);
     this.felicidade = limitar(this.felicidade + 5);
     this.registrarAcao('dormir');
     return this.sucesso(typeof t==='function'?t('pet.slept',{bonus}):`😴 Cochilo revigorante! Energia +${bonus}`, 2, 1);
