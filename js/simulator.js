@@ -397,7 +397,11 @@ class Simulator {
           const lab = document.createElement('span'); lab.className = 'need-label';
           const st = document.createElement('span'); st.className = 'need-state';
           b.append(ic, lab, st);
-          b.addEventListener('click', () => { if (window.sim) window.sim.acao(b.dataset.needAction); });
+          b.addEventListener('click', () => {
+            // Remédio passa pela mesma trava de clique duplo do botão principal.
+            if (b.dataset.needAction === 'remedio' && typeof app !== 'undefined' && app.executarRemedio) { app.executarRemedio(); return; }
+            if (window.sim) window.sim.acao(b.dataset.needAction);
+          });
           urgentEl.appendChild(b);
         });
       }
@@ -450,8 +454,8 @@ class Simulator {
         const hours = Math.max(0, Math.floor((elapsed % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
         if (days > 0) {
           const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
-          const dd = lang === 'en' ? (days === 1 ? '1 day' : `${days} days`) : lang === 'es-ES' ? (days === 1 ? '1 día' : `${days} días`) : lang === 'fil' ? (days === 1 ? '1 araw' : `${days} araw`) : `${days} dias`;
-          txt = hours > 0 ? `${dd} ${lang === 'en' ? 'and' : lang === 'es-ES' ? 'y' : 'e'} ${hours}h` : dd;
+          const dd = lang === 'en' ? (days === 1 ? '1 day' : `${days} days`) : lang === 'es-ES' ? (days === 1 ? '1 día' : `${days} días`) : lang === 'fil' ? (days === 1 ? '1 araw' : `${days} araw`) : (days === 1 ? '1 dia' : `${days} dias`);
+          txt = hours > 0 ? `${dd} ${lang === 'en' ? 'and' : lang === 'es-ES' ? 'y' : lang === 'fil' ? 'at' : 'e'} ${hours}h` : dd;
         } else if (hours > 0) {
           const lang = (typeof I18N !== 'undefined' && I18N.lang) ? I18N.lang : 'pt-BR';
           const hh = lang === 'en' ? (hours === 1 ? '1 hour' : `${hours} hours`) : lang === 'es-ES' ? (hours === 1 ? '1 hora' : `${hours} horas`) : lang === 'fil' ? (hours === 1 ? '1 oras' : `${hours} oras`) : `${hours} h`;

@@ -6,7 +6,7 @@ const LLM_KEY = 'cp2:cyberpunkpet.llm.v1';
 const LLM_DEFAULTS = {
   enabled: false,
   provider: 'gemini', // gemini | openai | openrouter | groq | ollama | proxy
-  model: 'gemini-2.0-flash',
+  model: 'gemini-3.5-flash-lite',
   baseUrl: '',
   proxyUrl: '',
   key: '',
@@ -19,7 +19,7 @@ const LLM_DEFAULTS = {
 };
 
 const LLM_PRESETS = {
-  gemini:     { label: 'Gemini', model: 'gemini-2.0-flash', baseUrl: 'https://generativelanguage.googleapis.com' },
+  gemini:     { label: 'Gemini', model: 'gemini-3.5-flash-lite', baseUrl: 'https://generativelanguage.googleapis.com' },
   openrouter: { label: 'OpenRouter', model: 'meta-llama/llama-3.1-8b-instruct:free', baseUrl: 'https://openrouter.ai/api/v1' },
   groq:       { label: 'Groq', model: 'llama-3.1-8b-instant', baseUrl: 'https://api.groq.com/openai/v1' },
   openai:     { label: 'OpenAI-compatible', model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' },
@@ -44,6 +44,10 @@ const LLM = {
       const raw = localStorage.getItem(LLM_KEY);
       if (raw) this.config = { ...LLM_DEFAULTS, ...JSON.parse(raw) };
     } catch (e) { this.config = { ...LLM_DEFAULTS }; }
+    // A família Gemini 2.0 foi desligada em 01/06/2026: troca o modelo salvo pelo padrão atual.
+    if (this.config.provider === 'gemini' && /^gemini-2\.0-/.test(String(this.config.model || ''))) {
+      this.config.model = LLM_PRESETS.gemini.model;
+    }
     // Chave guardada só na sessão: vive no sessionStorage, nunca no localStorage.
     try {
       const sessionKey = sessionStorage.getItem(LLM_KEY + '.key');

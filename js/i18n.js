@@ -1142,6 +1142,7 @@ const I18N = {
    i18n v2 acessível — novos rótulos e textos (4 idiomas)
    ============================================================ */
 Object.assign(I18N.dict['pt-BR'], {
+  'sim.age.short': 'menos de 1 hora', 'sim.age.approximate': 'idade desconhecida',
   'skip.toContent': 'Pular para o conteúdo',
   'nav.main': 'Navegação principal', 'nav.pet': 'Pet', 'nav.shop': 'Loja', 'nav.quests': 'Missões', 'nav.games': 'Jogos', 'nav.more': 'Mais',
   'hud.gameCoins': 'moedas do jogo',
@@ -1189,6 +1190,7 @@ Object.assign(I18N.dict['pt-BR'], {
   'report.title': 'Reportar resposta', 'report.message': 'Reportar esta resposta como inadequada? Ela será escondida e guardada localmente para revisão.', 'report.ok': 'Reportar', 'report.done': 'Resposta reportada e escondida.'
 });
 Object.assign(I18N.dict['es-ES'], {
+  'sim.age.short': 'menos de 1 hora', 'sim.age.approximate': 'edad desconocida',
   'skip.toContent': 'Saltar al contenido',
   'nav.main': 'Navegación principal', 'nav.pet': 'Mascota', 'nav.shop': 'Tienda', 'nav.quests': 'Misiones', 'nav.games': 'Juegos', 'nav.more': 'Más',
   'hud.gameCoins': 'monedas del juego',
@@ -1236,6 +1238,7 @@ Object.assign(I18N.dict['es-ES'], {
   'report.title': 'Reportar respuesta', 'report.message': '¿Reportar esta respuesta como inadecuada? Se ocultará y se guardará localmente para revisión.', 'report.ok': 'Reportar', 'report.done': 'Respuesta reportada y oculta.'
 });
 Object.assign(I18N.dict['en'], {
+  'sim.age.short': 'under 1 hour', 'sim.age.approximate': 'age unknown',
   'skip.toContent': 'Skip to content',
   'nav.main': 'Main navigation', 'nav.pet': 'Pet', 'nav.shop': 'Shop', 'nav.quests': 'Quests', 'nav.games': 'Games', 'nav.more': 'More',
   'hud.gameCoins': 'game coins',
@@ -1283,6 +1286,7 @@ Object.assign(I18N.dict['en'], {
   'report.title': 'Report response', 'report.message': 'Report this response as inappropriate? It will be hidden and stored locally for review.', 'report.ok': 'Report', 'report.done': 'Response reported and hidden.'
 });
 Object.assign(I18N.dict['fil'], {
+  'sim.age.short': 'wala pang 1 oras', 'sim.age.approximate': 'hindi alam ang edad',
   'skip.toContent': 'Lumaktaw sa nilalaman',
   'nav.main': 'Pangunahing nabigasyon', 'nav.pet': 'Pet', 'nav.shop': 'Tindahan', 'nav.quests': 'Misyon', 'nav.games': 'Laro', 'nav.more': 'Higit pa',
   'hud.gameCoins': 'game coins',

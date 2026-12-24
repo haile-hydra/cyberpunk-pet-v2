@@ -25,7 +25,7 @@ Cyberpunk Pet é um bichinho virtual cyberpunk para cuidar, brincar e conversar.
 - Alimenta, brinca, dá banho, coloca para dormir e faz carinho.
 - Vê o que o pet precisa em linguagem simples (saciedade, alegria, energia, saúde, higiene, vínculo).
 - Joga minijogos curtos e acessíveis (pausa, modo calmo, botões grandes).
-- Escolhe entre 4 pets: Tamagotchi, Dragão, Robô e Gato Cibernético. 4 fases de crescimento.
+- Escolhe entre 5 pets: Tamagotchi, Dragão, Robô, Gato Cibernético e Alien Grey (Lumi). 4 fases de crescimento.
 
 **Modo completo (opcional):** conversa livre com o pet, editor/código Arduino, configurações avançadas e conexão opcional de IA com sua própria chave (BYOK). A chave fica só no seu dispositivo.
 
@@ -38,7 +38,7 @@ Cyberpunk Pet é um bichinho virtual cyberpunk para cuidar, brincar e conversar.
 ## Assets gráficos (pendências Halisson/Verbena)
 - [ ] Ícone 512×512 PNG 32-bit (já existe `assets/images/icon-512.png` — conferir se atende Play)
 - [ ] Feature graphic **1024×500** JPEG/PNG 24-bit sem alfa (`docs/google-play/feature-graphic-1024x500.png` já existe — conferir texto/legibilidade)
-- [ ] Screenshots reais (mín. 2, recomendado 4–8) 16:9 ou 9:16, sem moldura enganosa. Sugeridos: (1) tela inicial modo simples com pet, (2) necessidades + botões grandes, (3) escolha dos 4 pets, (4) chat com botões prontos, (5) minijogo com pausa/modo calmo, (6) configurações acessíveis.
+- [ ] Screenshots reais (mín. 2, recomendado 4–8) 16:9 ou 9:16, sem moldura enganosa. Sugeridos: (1) tela inicial modo simples com pet, (2) necessidades + botões grandes, (3) escolha dos 5 pets, (4) chat com botões prontos, (5) minijogo com pausa/modo calmo, (6) configurações acessíveis.
 - [ ] Texto alternativo curto para cada screenshot.
 
 ## Data safety (rascunho — confirmar antes de publicar)
