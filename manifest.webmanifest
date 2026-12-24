@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Cyberpunk Pet",
   "short_name": "CyberPet",
-  "description": "Um bichinho virtual cyberpunk para cuidar, brincar, conversar e evoluir. Modo simples acessível, 4 espécies e 4 fases.",
+  "description": "Um bichinho virtual cyberpunk para cuidar, brincar, conversar e evoluir. Modo simples acessível, 5 espécies e 4 fases.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "./index.html",

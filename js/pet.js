@@ -230,6 +230,7 @@ class Pet {
     this.vinculo = limitar(vinculo);     // 0 = distante, 100 = melhor amigo
     this.vivo = true;
     this.idade = 0;
+    this.nascimento = Date.now();
     this.nivel = 1;
     this.xp = 0;
     this.causaMorte = null;
@@ -460,6 +461,7 @@ class Pet {
       vinculo: +this.vinculo.toFixed(2),
       vivo: this.vivo,
       idade: +this.idade.toFixed(3),
+      nascimento: this.nascimento,
       nivel: this.nivel,
       xp: +this.xp.toFixed(2),
       causaMorte: this.causaMorte,
@@ -486,8 +488,9 @@ class Pet {
     if (Number.isFinite(obj.idade) && obj.idade >= 0) pet.idade = obj.idade;
     if (Number.isFinite(obj.nivel) && obj.nivel >= 1) pet.nivel = Math.floor(obj.nivel);
     // Preserve or set birth timestamp for age calculation
-    if (obj.nascimento !== undefined && typeof obj.nascimento === 'number') pet.nascimento = obj.nascimento;
-    else pet.nascimento = Date.now();
+    // Saves antigos não têm nascimento: estima pelo contador (idade sobe 0,01 por segundo).
+    if (Number.isFinite(obj.nascimento) && obj.nascimento > 0) pet.nascimento = Math.min(obj.nascimento, Date.now());
+    else pet.nascimento = Math.max(0, Date.now() - pet.idade * 100 * 1000);
     if (Number.isFinite(obj.xp) && obj.xp >= 0) pet.xp = obj.xp;
     pet.vivo = obj.vivo !== false && pet.saude > 0;
     pet.causaMorte = typeof obj.causaMorte === 'string' ? obj.causaMorte : null;

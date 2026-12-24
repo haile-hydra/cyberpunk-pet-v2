@@ -195,6 +195,7 @@ const app = {
     this.setupIdioma();
     this.setupGameUI();
     if (typeof applyI18n === 'function') applyI18n();
+    this.setRoom((document.getElementById('petScreen') || { dataset: {} }).dataset.room || 'quarto');
     window.sim = null;
     this.renderHUD();
     this.renderQuests();
@@ -809,7 +810,7 @@ const app = {
     if (typeof LLM === 'undefined' || !LLM.config || !LLM.config.key) return null;
     const key = LLM.config.key;
     // Nano Banana / Gemini image generation models to try
-    const models = ['gemini-2.0-flash-preview-image-generation', 'gemini-2.0-flash-exp-image-generation'];
+    const models = ['gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image'];
     let lastErr = null;
     for (const model of models) {
       try {
@@ -2263,6 +2264,11 @@ const app = {
       localStorage.removeItem('cp2:pollinations-consent.v1');
       localStorage.removeItem('cp2:gemini-image-consent.v1');
       localStorage.removeItem('cp2:cyberpunkpet.reports.v1');
+      // Inclui a configuração e a chave de IA (local e de sessão).
+      if (typeof LLM_KEY !== 'undefined') {
+        localStorage.removeItem(LLM_KEY);
+        sessionStorage.removeItem(LLM_KEY + '.key');
+      }
     } catch (e) {}
     location.reload();
   },

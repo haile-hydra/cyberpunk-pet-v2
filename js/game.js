@@ -249,11 +249,23 @@ class GameState {
 
   importData(jsonStr) {
     const data = JSON.parse(jsonStr);
-    if (!data || typeof data !== 'object') throw new Error('invalid');
+    const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (!isObj(data)) throw new Error('invalid');
+    // Valida tudo antes de gravar: um arquivo errado não pode alterar o save atual.
+    if (!isObj(data.game) && !isObj(data.pet)) throw new Error('invalid');
+    if (data.game != null && !isObj(data.game)) throw new Error('invalid');
+    if (data.pet != null && !isObj(data.pet)) throw new Error('invalid');
+    if (data.game && data.game.daily && Array.isArray(data.game.daily.quests)) {
+      data.game.daily.quests = data.game.daily.quests.filter(isObj);
+    }
+    if (Array.isArray(data.customPets)) {
+      data.customPets = data.customPets.filter(e => isObj(e) && typeof e.id === 'string' && e.id.startsWith('custom_') && typeof e.imagem === 'string' && e.imagem);
+    }
     if (data.game) {
       const g = new GameState(data.game);
+      const listeners = this._listeners || [];
       Object.assign(this, g);
-      this._listeners = this._listeners || [];
+      this._listeners = listeners;
     }
     if (data.pet && typeof app!=='undefined') {
       app.dados = { ...app.dados, ...data.pet };
