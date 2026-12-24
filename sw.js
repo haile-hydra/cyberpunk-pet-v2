@@ -205,12 +205,29 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== location.origin) return;
   // HTML/JS/CSS: network-first para correções de segurança chegarem a quem já
   // tem o PWA instalado; o cache só serve de fallback offline.
-  const isCode = req.mode === 'navigate' || /\.(?:html|js|css)$/.test(url.pathname);
+  const isNavigate = req.mode === 'navigate';
+  const isCode = isNavigate || /\.(?:html|js|css)$/.test(url.pathname);
   if (isCode) {
+    // Só a navegação do próprio index (raiz ou index.html) atualiza o cache
+    // canônico ./index.html; outras navegações (ex.: privacidade.html) usam o
+    // próprio cache (precache) como fallback offline, sem gravar por cima do index.
+    const scopePath = new URL('./', self.location.href).pathname;
+    const indexPath = new URL('./index.html', self.location.href).pathname;
+    const isIndexNav = isNavigate && (url.pathname === scopePath || url.pathname === indexPath);
     event.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? './index.html' : req, copy)); }
+      if (res.ok) {
+        if (isIndexNav) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy));
+        } else if (!isNavigate) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy));
+        }
+      }
       return res;
-    }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req)));
+    }).catch(() => isIndexNav
+      ? caches.match('./index.html')
+      : caches.match(req, { ignoreSearch: true })));
     return;
   }
   event.respondWith(caches.match(req).then(cached => cached || fetch(req).then(res => {
