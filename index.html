@@ -37,7 +37,7 @@
     <!-- TOP BAR -->
     <header class="topbar">
       <button type="button" class="icon-btn topbar-logo-btn" id="btnMenu" aria-label="Mais opções" data-i18n-aria="nav.more" title="Mais">
-        <img id="topbarPetImg" src="assets/images/pets/tamagotchi/bebe-neutro.webp" alt="" width="40" height="40" data-i18n-alt="custom.previewAlt">
+        <img id="topbarPetImg" src="assets/images/pets/tamagotchi/bebe-neutro.webp" alt="" width="40" height="40">
       </button>
       <div class="topbar-pet">
         <div class="topbar-name-row">
@@ -96,6 +96,8 @@
           <div id="petEmoji" class="pet-emoji pet-emoji-wrap mood-neutro" role="button" tabindex="0" aria-label="Fazer mimo no pet" data-i18n-aria="sim.petTapAria">
             <div class="pet-svg-wrap" id="petSvgWrap"></div>
             <img id="petCustomImg" class="pet-emoji-img" alt="pet" style="display:none" />
+            <div id="petAccBack" class="pet-acc-layer pet-acc-back" aria-hidden="true"></div>
+            <div id="petAccFront" class="pet-acc-layer pet-acc-front" aria-hidden="true"></div>
             <div class="pet-fx" aria-hidden="true">
               <span class="fx fx-zzz">Z z z</span>
               <span class="fx fx-tears">💧 💧</span>
@@ -116,21 +118,9 @@
 
         <div class="urgent-needs" id="urgentNeeds" aria-label="Necessidades urgentes" data-i18n-aria="sim.needsAria"></div>
 
-        <!-- compat hooks: full stats + XP (visível no modo completo) -->
+        <!-- compat hooks: botões usados por bindings JS (sem painel de stats duplicado) -->
         <div class="sr-only" id="compatStatsHook" aria-hidden="true" inert>
-          <div class="pet-stats">
-            <div class="stat"><span class="stat-label" data-i18n="sim.hunger">Fome</span><span class="stat-value" id="statFome">50</span><div class="stat-bar"><div class="stat-fill" id="barFome" style="width:50%"></div></div></div>
-            <div class="stat"><span class="stat-label" data-i18n="sim.happiness">Felicidade</span><span class="stat-value" id="statFelicidade">60</span><div class="stat-bar"><div class="stat-fill" id="barFelicidade" style="width:60%"></div></div></div>
-            <div class="stat"><span class="stat-label" data-i18n="sim.energy">Energia</span><span class="stat-value" id="statEnergia">60</span><div class="stat-bar"><div class="stat-fill" id="barEnergia" style="width:60%"></div></div></div>
-            <div class="stat"><span class="stat-label" data-i18n="sim.health">Saúde</span><span class="stat-value" id="statSaude">100</span><div class="stat-bar"><div class="stat-fill" id="barSaude" style="width:100%"></div></div></div>
-            <div class="stat"><span class="stat-label" data-i18n="sim.hygiene">Higiene</span><span class="stat-value" id="statHigiene">60</span><div class="stat-bar"><div class="stat-fill" id="barHigiene" style="width:60%"></div></div></div>
-            <div class="stat"><span class="stat-label" data-i18n="sim.bond">Vínculo</span><span class="stat-value" id="statVinculo">10</span><div class="stat-bar"><div class="stat-fill" id="barVinculo" style="width:10%"></div></div></div>
-          </div>
-          <div class="pet-xp">
-            <div><span>XP</span><span id="petXpText">0/100</span></div>
-            <div class="stat-bar"><div class="stat-fill" id="xpBar" style="width:0%"></div></div>
-          </div>
-          <button type="button" id="btnOpenStatusQuick">Status</button>
+          <button type="button" id="btnOpenStatusQuick" data-i18n="menu.status">Status</button>
           <button type="button" id="btnOpenBag">Bolsa</button>
         </div>
 

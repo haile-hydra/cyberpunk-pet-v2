@@ -983,6 +983,60 @@ const PetView = {
     PetMotion.setAction(action);
   },
 
+  _accessoryMarkup(acc) {
+    const a = acc || {};
+    const out = { back: '', head: '', body: '', aura: '' };
+    const h = a.head;
+    if (h === 'cos_vr') {
+      out.head = `<g class="acc-vr">
+        <path d="M68 104 L54 98 M172 104 L186 98" stroke="#1a1030" stroke-width="6" stroke-linecap="round"/>
+        <rect x="64" y="86" width="112" height="38" rx="16" fill="#0b1022" fill-opacity="0.88" stroke="var(--pet-accent)" stroke-width="2.6"/>
+        <rect x="72" y="93" width="42" height="24" rx="9" fill="var(--pet-accent)" opacity="0.5"/>
+        <rect x="126" y="93" width="42" height="24" rx="9" fill="var(--pet-accent2)" opacity="0.5"/>
+        <path d="M76 98 Q90 95 104 98" stroke="#fff" stroke-width="2" opacity="0.4" fill="none" stroke-linecap="round"/>
+        <path d="M130 98 Q144 95 158 98" stroke="#fff" stroke-width="2" opacity="0.4" fill="none" stroke-linecap="round"/>
+      </g>`;
+    }
+    if (h === 'cos_crown') {
+      out.head = `<g class="acc-crown">
+        <path d="M86 52 L92 22 L107 41 L120 14 L133 41 L148 22 L154 52 Z" fill="#ffd75e" stroke="#a87a08" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M88 46 Q120 56 152 46" fill="none" stroke="#fff3b0" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+        <circle cx="120" cy="30" r="4" fill="var(--pet-accent2)" stroke="#a87a08" stroke-width="1.4"/>
+        <circle cx="99" cy="34" r="2.8" fill="var(--pet-accent)" stroke="#a87a08" stroke-width="1.2"/>
+        <circle cx="141" cy="34" r="2.8" fill="var(--pet-accent)" stroke="#a87a08" stroke-width="1.2"/>
+      </g>`;
+    }
+    if (h === 'cos_bow') {
+      out.head = `<g class="acc-bow" transform="translate(152 46) rotate(14)">
+        <path d="M0 0 L-19 -13 Q-24 0 -19 13 Z" fill="#ff5fb8" stroke="#7a1f5e" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M0 0 L19 -13 Q24 0 19 13 Z" fill="#ff5fb8" stroke="#7a1f5e" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="0" cy="0" r="6" fill="#fff" stroke="#7a1f5e" stroke-width="2.2"/>
+      </g>`;
+    }
+    const b = a.body;
+    if (b === 'cos_scarf') {
+      out.body = `<g class="acc-scarf">
+        <path d="M80 146 Q120 168 160 146 Q162 160 120 174 Q78 160 80 146 Z" fill="#ff3366" stroke="#7d1634" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M86 153 Q120 170 154 153" fill="none" stroke="#fff" stroke-width="2" opacity="0.3" stroke-linecap="round"/>
+        <path d="M146 164 q11 2 13 11 l-5 22 q-2 6 -10 4 q-6 -2 -5 -8 l4 -22 z" fill="#ff3366" stroke="#7d1634" stroke-width="2.6" stroke-linejoin="round"/>
+      </g>`;
+    }
+    if (b === 'cos_cape') {
+      out.back = `<g class="acc-cape">
+        <path d="M82 148 Q120 160 158 148 C182 176 188 214 172 238 Q120 250 68 238 C52 214 58 176 82 148 Z" fill="rgba(122,40,220,0.55)" stroke="#c084fc" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M84 156 Q120 168 156 156" fill="none" stroke="#e9d5ff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
+      </g>`;
+    }
+    const au = a.aura;
+    if (au === 'cos_aura') {
+      out.aura = `<g class="acc-aura" fill="none" stroke="#ffd75e" stroke-linecap="round" opacity="0.9">
+        <ellipse cx="120" cy="152" rx="96" ry="112" stroke-width="2.4" stroke-dasharray="10 9" opacity="0.85"/>
+        <ellipse cx="120" cy="152" rx="82" ry="98" stroke-width="1.8" stroke-dasharray="5 12" opacity="0.6"/>
+      </g>`;
+    }
+    return out;
+  },
+
   setAccessories(acc) {
     this.state.accessories = acc || {};
     const accKey = JSON.stringify(this.state.accessories);
@@ -995,59 +1049,32 @@ const PetView = {
     const body = part('accBody');
     const aura = part('aura');
     if (!head || !body || !aura) return;
-    if (back) back.innerHTML = '';
-    head.innerHTML = '';
-    body.innerHTML = '';
-    aura.innerHTML = '';
+    const m = this._accessoryMarkup(this.state.accessories);
+    if (back) back.innerHTML = m.back;
+    head.innerHTML = m.head;
+    body.innerHTML = m.body;
+    aura.innerHTML = m.aura;
+  },
 
-    const h = this.state.accessories.head;
-    if (h === 'cos_vr') {
-      head.innerHTML = `<g class="acc-vr">
-        <path d="M68 104 L54 98 M172 104 L186 98" stroke="#1a1030" stroke-width="6" stroke-linecap="round"/>
-        <rect x="64" y="86" width="112" height="38" rx="16" fill="#0b1022" fill-opacity="0.88" stroke="var(--pet-accent)" stroke-width="2.6"/>
-        <rect x="72" y="93" width="42" height="24" rx="9" fill="var(--pet-accent)" opacity="0.5"/>
-        <rect x="126" y="93" width="42" height="24" rx="9" fill="var(--pet-accent2)" opacity="0.5"/>
-        <path d="M76 98 Q90 95 104 98" stroke="#fff" stroke-width="2" opacity="0.4" fill="none" stroke-linecap="round"/>
-        <path d="M130 98 Q144 95 158 98" stroke="#fff" stroke-width="2" opacity="0.4" fill="none" stroke-linecap="round"/>
-      </g>`;
-    }
-    if (h === 'cos_crown') {
-      head.innerHTML = `<g class="acc-crown">
-        <path d="M86 52 L92 22 L107 41 L120 14 L133 41 L148 22 L154 52 Z" fill="#ffd75e" stroke="#a87a08" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M88 46 Q120 56 152 46" fill="none" stroke="#fff3b0" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
-        <circle cx="120" cy="30" r="4" fill="var(--pet-accent2)" stroke="#a87a08" stroke-width="1.4"/>
-        <circle cx="99" cy="34" r="2.8" fill="var(--pet-accent)" stroke="#a87a08" stroke-width="1.2"/>
-        <circle cx="141" cy="34" r="2.8" fill="var(--pet-accent)" stroke="#a87a08" stroke-width="1.2"/>
-      </g>`;
-    }
-    if (h === 'cos_bow') {
-      head.innerHTML = `<g class="acc-bow" transform="translate(152 46) rotate(14)">
-        <path d="M0 0 L-19 -13 Q-24 0 -19 13 Z" fill="#ff5fb8" stroke="#7a1f5e" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M0 0 L19 -13 Q24 0 19 13 Z" fill="#ff5fb8" stroke="#7a1f5e" stroke-width="2.4" stroke-linejoin="round"/>
-        <circle cx="0" cy="0" r="6" fill="#fff" stroke="#7a1f5e" stroke-width="2.2"/>
-      </g>`;
-    }
-    const b = this.state.accessories.body;
-    if (b === 'cos_scarf') {
-      body.innerHTML = `<g class="acc-scarf">
-        <path d="M80 146 Q120 168 160 146 Q162 160 120 174 Q78 160 80 146 Z" fill="#ff3366" stroke="#7d1634" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M86 153 Q120 170 154 153" fill="none" stroke="#fff" stroke-width="2" opacity="0.3" stroke-linecap="round"/>
-        <path d="M146 164 q11 2 13 11 l-5 22 q-2 6 -10 4 q-6 -2 -5 -8 l4 -22 z" fill="#ff3366" stroke="#7d1634" stroke-width="2.6" stroke-linejoin="round"/>
-      </g>`;
-    }
-    if (b === 'cos_cape' && back) {
-      back.innerHTML = `<g class="acc-cape">
-        <path d="M82 148 Q120 160 158 148 C182 176 188 214 172 238 Q120 250 68 238 C52 214 58 176 82 148 Z" fill="rgba(122,40,220,0.55)" stroke="#c084fc" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M84 156 Q120 168 156 156" fill="none" stroke="#e9d5ff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
-      </g>`;
-    }
-    const a = this.state.accessories.aura;
-    if (a === 'cos_aura') {
-      aura.innerHTML = `<g class="acc-aura" fill="none" stroke="#ffd75e" stroke-linecap="round" opacity="0.9">
-        <ellipse cx="120" cy="152" rx="96" ry="112" stroke-width="2.4" stroke-dasharray="10 9" opacity="0.85"/>
-        <ellipse cx="120" cy="152" rx="82" ry="98" stroke-width="1.8" stroke-dasharray="5 12" opacity="0.6"/>
-      </g>`;
-    }
+  // Cosméticos também aparecem quando o palco usa sprite/imagem (que cobre o rig SVG).
+  renderAccessoriesOverlay(acc, especieId) {
+    const backEl = document.getElementById('petAccBack');
+    const frontEl = document.getElementById('petAccFront');
+    if (!backEl || !frontEl) return;
+    const id = especieId || this.state.especie || 'tamagotchi';
+    const key = id + ':' + JSON.stringify(acc || {});
+    if (this._accOverlayKey === key) return;
+    this._accOverlayKey = key;
+    const m = this._accessoryMarkup(acc);
+    const wrapSvg = (content, cls) => content
+      ? `<svg class="pet-acc-svg ${cls}" viewBox="0 0 240 280" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${content}</svg>`
+      : '';
+    backEl.innerHTML = wrapSvg(m.back, 'pet-acc-svg-back');
+    frontEl.innerHTML = wrapSvg(m.head + m.body + m.aura, 'pet-acc-svg-front');
+    [backEl, frontEl].forEach(el => {
+      const svg = el.querySelector('svg');
+      if (svg) this._applyPalette(svg, id);
+    });
   },
 
   setPhase(phase) {

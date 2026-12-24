@@ -353,7 +353,6 @@ class Pet {
     if (this.energia >= 98) return this.falha(typeof t==='function'?t('pet.notSleepy'):'O pet não está com sono agora.');
     const bonus = Math.round(40 * this.tracos.dormir);
     this.energia = limitar(this.energia + bonus);
-    this.fome = limitar(this.fome + 8);
     this.felicidade = limitar(this.felicidade + 5);
     this.registrarAcao('dormir');
     return this.sucesso(typeof t==='function'?t('pet.slept',{bonus}):`😴 Cochilo revigorante! Energia +${bonus}`, 2, 1);
@@ -369,12 +368,13 @@ class Pet {
     return this.sucesso(typeof t==='function'?t('pet.cleaned'):'🧼 Banho tomado! Higiene +40, Felicidade +8', 4, 2);
   }
 
-  carinho() {
+  carinho(opcoes = {}) {
     if (!this.vivo) return this.falha(typeof t==='function'?t('pet.dead'):'O pet não está mais vivo.');
     if (this.felicidade >= 100) return this.falha(typeof t==='function'?t('pet.veryHappy'):'O pet já está transbordando de felicidade! 💖');
     this.felicidade = limitar(this.felicidade + 15);
     this.registrarAcao('carinho');
-    return this.sucesso(typeof t==='function'?t('pet.petted'):'🤗 Carinho recebido! Felicidade +15', 3, 4);
+    const concederXP = !opcoes || opcoes.recompensa !== false;
+    return this.sucesso(typeof t==='function'?t('pet.petted'):'🤗 Carinho recebido! Felicidade +15', concederXP ? 3 : 0, 4);
   }
 
   remedio() {

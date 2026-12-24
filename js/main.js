@@ -316,6 +316,7 @@ const app = {
       navPet.classList.toggle('active', isStage);
       if (isStage) navPet.setAttribute('aria-current', 'page');
     }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     this.closeMenu();
     this.closeChat();
     this.closeModal();
@@ -424,10 +425,15 @@ const app = {
     this._menuReturnFocus = null;
     if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
   },
+  _rolarChatAoFim() {
+    const chat = document.getElementById('petChatMessages');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  },
   openChat() {
     const o = document.getElementById('chatOverlay'); if (!o) return;
     this._chatReturnFocus = document.activeElement;
     o.hidden = false;
+    this._rolarChatAoFim();
     this._syncBodyLock();
     const name = (window.sim && window.sim.pet && window.sim.pet.nome) ? window.sim.pet.nome : 'Pet';
     const n = document.getElementById('chatPetName'); if (n) n.textContent = name;
@@ -450,6 +456,7 @@ const app = {
     const rf = this._chatReturnFocus;
     this._chatReturnFocus = null;
     if (rf && document.contains(rf) && typeof rf.focus === 'function') { try { rf.focus(); } catch (e) {} }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (window.sim && typeof window.sim.atualizarHumor === 'function') window.sim.atualizarHumor();
   },
   _syncTtsToggle() {
@@ -667,6 +674,24 @@ const app = {
     const cor = inputCor ? inputCor.value : '#ff00ff';
     const prompt = montarPromptPet(descricao, estilo, cor);
     const seed = Math.floor(Math.random() * 1000000000);
+
+    // Bug 14: consentimento antes da geração
+    const canNano = typeof LLM !== 'undefined' && LLM.config && LLM.config.key && (LLM.config.provider === 'gemini');
+    let consentimentoOk = false;
+    if (canNano) {
+      consentimentoOk = await this.confirmar(
+        typeof t === 'function' ? t('menu.privacy') : 'Privacidade',
+        typeof t==='function'?t('msg.consentGemini'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao Google (Gemini/Nano Banana), usando a tua chave. Não incluas dados pessoais na descrição. Continuar?',
+        typeof t=== 'function' ? t('common.continue') : 'Continuar'
+      );
+    } else {
+      consentimentoOk = await this.confirmar(
+        typeof t === 'function' ? t('menu.privacy') : 'Privacidade',
+        typeof t==='function'?t('msg.consentPollinations'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao serviço externo Pollinations (image.pollinations.ai). Não inclua dados pessoais na descrição. Continuar?',
+        typeof t=== 'function' ? t('common.continue') : 'Continuar'
+      );
+    }
+    if (!consentimentoOk) return;
 
     this._gerandoPet = true;
     this._petGerado = null;
@@ -990,6 +1015,8 @@ const app = {
           const sprite = (faseFile === 'bebe') ? 'bebe-neutro.webp' : `${faseFile}.webp`;
           img.src = `assets/images/pets/${esp}/${sprite}`;
         }
+        // Alt acompanha o pet ativo (nome próprio), não o preview do criador.
+        img.alt = window.sim.pet.nome || (def && def.nome) || '';
       }
     } catch(e) {}
     this.syncPetMotionClass();
@@ -1475,13 +1502,15 @@ const app = {
       const hint = byId('petTapHint');
       if (hint) hint.hidden = true;
       if (!window.sim || !window.sim.pet || !window.sim.pet.vivo) return;
+      const agora = Date.now();
+      const recompensa = !this.game || typeof this.game.canRewardTap !== 'function' || this.game.canRewardTap(agora);
       if (typeof PetView !== 'undefined' && PetView.setEmotion) {
         PetView.setEmotion('apaixonado');
         setTimeout(()=>{ if(window.sim) window.sim.render(); }, 900);
       }
       // Bounce + squash-and-stretch no pet do topo
       try { const wrap = document.getElementById('petEmoji'); if (wrap) { wrap.classList.add('bounce'); setTimeout(()=>wrap.classList.remove('bounce'), 550); } } catch(e) {}
-      window.sim.acao('carinho');
+      window.sim.acao('carinho', { recompensa, toque: true, agora });
     };
     const screen = byId('petScreen');
     if (screen) {
@@ -1598,12 +1627,20 @@ const app = {
     });
     const names = {quarto: (typeof t==='function'?t('room.bedroom'):'Quarto'), cozinha:(typeof t==='function'?t('room.kitchen'):'Cozinha'), banheiro:(typeof t==='function'?t('room.bathroom'):'Banheiro'), play:(typeof t==='function'?t('room.play'):'Play')};
     const el = document.getElementById('sceneName'); if (el) el.textContent = names[room] || room;
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (typeof PetView !== 'undefined' && PetView.setRoom) PetView.setRoom(room);
+    this._rolarChatAoFim();
   },
 
-  onPetAction(actionName, tipo) {
+  onPetAction(actionName, tipo, opcoes = {}) {
     if (!this.game) return;
-    this.game.trackAction(actionName);
+    const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
+    if (opts.recompensa !== false) {
+      if (opts.toque && typeof this.game.registerTapReward === 'function') {
+        this.game.registerTapReward(opts.agora || Date.now());
+      }
+      this.game.trackAction(actionName);
+    }
     const roomMap = { alimentar:'cozinha', brincar:'play', dormir:'quarto', limpar:'banheiro', carinho:'quarto', remedio:'banheiro' };
     if (roomMap[actionName]) this.setRoom(roomMap[actionName]);
     this.renderHUD();
@@ -1762,6 +1799,7 @@ const app = {
       this._modalReturnFocus = document.activeElement;
       if (typeof MiniGames !== 'undefined') MiniGames.stop();
     }
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (tEl) tEl.textContent = title;
     body.innerHTML = '';
     if (typeof contentEl === 'string') body.textContent = contentEl;
@@ -1782,6 +1820,7 @@ const app = {
     if (overlay) overlay.hidden = true;
     if (typeof MiniGames !== 'undefined') MiniGames.stop();
     if (!wasOpen) return;
+    if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     this._syncBodyLock();
     const rf = this._modalReturnFocus;
     this._modalReturnFocus = null;
@@ -1801,6 +1840,10 @@ const app = {
     const note = document.createElement('p'); note.className = 'sheet-desc';
     note.textContent = tr('shop.noRealMoney', null, 'Moedas do jogo — sem dinheiro real.');
     wrap.appendChild(note);
+    const balEl = document.createElement('div');
+    balEl.className = 'sheet-desc';
+    balEl.textContent = tr('shop.balance', { n: this.game.coins }, `🪙 ${this.game.coins}`);
+    wrap.appendChild(balEl);
     sections.forEach(sec=>{
       const h = document.createElement('div'); h.className='shop-section-title'; h.textContent=sec.label; wrap.appendChild(h);
       const grid = document.createElement('div'); grid.className='shop-grid';
@@ -1849,22 +1892,56 @@ const app = {
   openBag() {
     if (!this.game) return;
     const wrap = document.createElement('div');
-    const grid = document.createElement('div'); grid.className='inv-grid';
-    const ids = Object.keys(this.game.inventory);
-    if (!ids.length) { const p=document.createElement('p'); p.style.color='#aaa'; p.textContent=typeof t==='function'?t('shop.emptyBag'):'Your bag is empty.'; wrap.appendChild(p); this.openModal(typeof t==='function'?t('hud.bagTitle'):'Bag', wrap); return; }
-    ids.forEach(id=>{
-      const item = SHOP_ITEMS[id]; if(!item) return;
-      const el = document.createElement('div'); el.className='inv-item';
-      const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
-      const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=typeof t==='function'?t(item.nameKey):id;
-      const countEl=document.createElement('div'); countEl.className='count'; countEl.textContent='x'+this.game.inventory[id];
-      el.append(iconEl,nameEl,countEl);
-      const btn = document.createElement('button'); btn.type='button'; btn.textContent = typeof t==='function'?t('shop.use'):'Use';
-      btn.addEventListener('click', ()=> this.useInventoryItem(id));
-      el.appendChild(btn); grid.appendChild(el);
-    });
-    wrap.appendChild(grid);
-    this.openModal(typeof t==='function'?t('hud.bagTitle'):'Bag', wrap);
+    const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
+    const invIds = Object.keys(this.game.inventory).filter(id => SHOP_ITEMS[id]);
+    const cosmetics = (this.game.owned || []).filter(id => SHOP_ITEMS[id] && SHOP_ITEMS[id].kind === 'cosmetic');
+    if (!invIds.length && !cosmetics.length) {
+      const p=document.createElement('p'); p.style.color='#aaa'; p.textContent=tr('shop.emptyBag','Your bag is empty.');
+      wrap.appendChild(p); this.openModal(tr('hud.bagTitle','Bag'), wrap); return;
+    }
+    if (invIds.length) {
+      const grid = document.createElement('div'); grid.className='inv-grid';
+      invIds.forEach(id=>{
+        const item = SHOP_ITEMS[id];
+        const el = document.createElement('div'); el.className='inv-item';
+        const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
+        const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=tr(item.nameKey, id);
+        const countEl=document.createElement('div'); countEl.className='count'; countEl.textContent='x'+this.game.inventory[id];
+        el.append(iconEl,nameEl,countEl);
+        const btn = document.createElement('button'); btn.type='button'; btn.textContent = tr('shop.use','Use');
+        btn.addEventListener('click', ()=> this.useInventoryItem(id));
+        el.appendChild(btn); grid.appendChild(el);
+      });
+      wrap.appendChild(grid);
+    }
+    if (cosmetics.length) {
+      const heading = document.createElement('div'); heading.className='shop-section-title'; heading.textContent = tr('shop.section.cos','Cosmetics');
+      wrap.appendChild(heading);
+      const grid = document.createElement('div'); grid.className='inv-grid';
+      cosmetics.forEach(id=>{
+        const item = SHOP_ITEMS[id];
+        const equipped = this.game.equipped[item.slot] === item.id;
+        const el = document.createElement('div'); el.className='inv-item cosmetic' + (equipped ? ' equipped' : '');
+        const iconEl=document.createElement('div'); iconEl.className='icon'; iconEl.textContent=item.icon;
+        const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=tr(item.nameKey, id);
+        el.append(iconEl, nameEl);
+        if (equipped) {
+          const stateEl=document.createElement('div'); stateEl.className='count'; stateEl.textContent='✓ ' + tr('shop.equipped','Equipped');
+          el.appendChild(stateEl);
+        }
+        const btn = document.createElement('button'); btn.type='button';
+        btn.textContent = equipped ? tr('shop.unequip','Unequip') : tr('shop.equip','Equip');
+        btn.setAttribute('aria-pressed', equipped ? 'true' : 'false');
+        btn.addEventListener('click', ()=>{
+          if (equipped) this.game.unequip(item.slot); else this.game.equip(item.id);
+          if (window.sim) window.sim.render();
+          this.openBag();
+        });
+        el.appendChild(btn); grid.appendChild(el);
+      });
+      wrap.appendChild(grid);
+    }
+    this.openModal(tr('hud.bagTitle','Bag'), wrap);
   },
 
   useInventoryItem(id) {
@@ -2094,9 +2171,9 @@ const app = {
 
         prov.addEventListener('change', () => {
           const p = LLM_PRESETS[prov.value];
-          if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x => x.model === model.value)) model.value = p.model; if (prov.value !== 'proxy' && !base.value) base.value = p.baseUrl; }
+          if (p) { if (!model.value || Object.values(LLM_PRESETS).some(x => x.model === model.value)) model.value = p.model; }
           base.placeholder = prov.value === 'proxy' ? 'https://.../api/chat' : '(opcional) base URL';
-          base.value = prov.value === 'proxy' ? (c.proxyUrl || '') : (base.value || p?.baseUrl || '');
+          base.value = prov.value === 'proxy' ? (c.proxyUrl || '') : (p?.baseUrl || '');
         });
         saveBtn.addEventListener('click', async () => { if (!(await sync())) return; status.textContent = tr('settings.ai.saved', 'Salvo.'); status.style.color = '#7dffb2'; });
         clearBtn.addEventListener('click', () => { key.value = ''; c.key = ''; LLM.save(); this.updateBrainBadge(); status.style.color = '#7dffb2'; status.textContent = tr('settings.ai.cleared', 'Chave removida.'); });

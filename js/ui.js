@@ -115,6 +115,13 @@ const ui = {
     el.textContent = msg;
     el.className = 'notificacao ' + tipo + ' visivel';
     clearTimeout(this._notifTimer);
-    this._notifTimer = setTimeout(() => { el.classList.remove('visivel'); }, 3600);
+    this._notifTimer = setTimeout(() => { el.classList.remove('visivel'); }, 1800);
+  },
+
+  limparNotificacao() {
+    const el = document.getElementById('notificacao');
+    clearTimeout(this._notifTimer);
+    this._notifTimer = null;
+    if (el) el.classList.remove('visivel');
   }
 };

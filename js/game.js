@@ -34,6 +34,9 @@ const DAILY_QUESTS = [
   { id:'game1',    type:'game',   action:'game',      target:1, reward:20, nameKey:'quest.game1' }
 ];
 
+// Recompensa (moedas + XP) dos carinhos tocando no pet: 1 por cooldown e limite diário.
+const TAP_REWARD_CONFIG = { cooldownMs: 1000, dailyCap: 20 };
+
 function todayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -53,6 +56,12 @@ class GameState {
     if (!Array.isArray(this.equipped.room)) this.equipped.room = [];
     this.stats = { totalActions:0, gamesPlayed:0, minigameScore:0, ...(d.stats||{}) };
     this.streak = { lastDay:null, count:0, ...(d.streak||{}) };
+    const tk = todayKey();
+    this.tapRewards = { day: tk, count: 0, lastAt: 0 };
+    if (d.tapRewards && typeof d.tapRewards === 'object' && d.tapRewards.day === tk) {
+      this.tapRewards.count = Math.min(TAP_REWARD_CONFIG.dailyCap, Math.max(0, Math.floor(Number(d.tapRewards.count) || 0)));
+      this.tapRewards.lastAt = Number(d.tapRewards.lastAt) || 0;
+    }
     this.achievements = Array.isArray(d.achievements) ? d.achievements : [];
     this.settings = {
       sound: true, tts: false, volume: 0.5, motion: true, contrast: false, mic: false,
@@ -97,7 +106,7 @@ class GameState {
   }
   toJSON() {
     return { version:2, coins:this.coins, inventory:this.inventory, owned:this.owned, equipped:this.equipped,
-      stats:this.stats, streak:this.streak, achievements:this.achievements, settings:this.settings, daily:this.daily };
+      stats:this.stats, streak:this.streak, achievements:this.achievements, settings:this.settings, daily:this.daily, tapRewards:this.tapRewards };
   }
 
   onChange(fn){ this._listeners.push(fn); }
@@ -128,6 +137,29 @@ class GameState {
     const bonus = 10 + Math.min(this.streak.count, 7) * 2;
     this.coins += bonus;
     this._loginBonus = bonus;
+  }
+
+  _syncTapRewards(now = Date.now()) {
+    const tk = todayKey();
+    if (!this.tapRewards || this.tapRewards.day !== tk) {
+      this.tapRewards = { day: tk, count: 0, lastAt: 0 };
+    } else if (this.tapRewards.lastAt > now) {
+      this.tapRewards.lastAt = 0;
+    }
+    return this.tapRewards;
+  }
+
+  canRewardTap(now = Date.now()) {
+    const s = this._syncTapRewards(now);
+    if ((s.count || 0) >= TAP_REWARD_CONFIG.dailyCap) return false;
+    return (now - (s.lastAt || 0)) >= TAP_REWARD_CONFIG.cooldownMs;
+  }
+
+  registerTapReward(now = Date.now()) {
+    const s = this._syncTapRewards(now);
+    s.count = Math.min(TAP_REWARD_CONFIG.dailyCap, (s.count || 0) + 1);
+    s.lastAt = now;
+    return s.count;
   }
 
   addCoins(n, reason) {

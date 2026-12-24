@@ -423,6 +423,7 @@
 /* ---------- Pets personalizados (imagem gerada) ---------- */
 .pet-emoji-wrap.com-imagem .pet-emoji-img {
   max-width: 86%; max-height: 82%;
+  position: relative; z-index: 2;
   object-fit: contain;
   border-radius: 28px;
   -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 52%, transparent 78%);
@@ -589,7 +590,22 @@
   -webkit-user-drag: none;
 }
 .pet-emoji-wrap.com-sprite #petSvgWrap { display: none !important; }
-.pet-emoji-wrap.com-sprite .pet-fx { z-index: 3; }
+.pet-emoji-wrap.com-sprite .pet-fx { z-index: 4; }
+
+/* Cosméticos equipados sobre o sprite/imagem (o rig SVG fica oculto nesses modos) */
+.pet-acc-layer {
+  position: absolute; left: 50%; top: 50%;
+  width: 82%; height: 86%;
+  transform: translate(-50%, -50%);
+  display: none; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.pet-acc-back { z-index: 1; }
+.pet-acc-front { z-index: 3; }
+.pet-emoji-wrap[data-dir="left"] .pet-acc-layer { transform: translate(-50%, -50%) scaleX(-1); }
+.pet-emoji-wrap.com-sprite .pet-acc-layer,
+.pet-emoji-wrap.com-imagem .pet-acc-layer { display: flex; }
+.pet-acc-svg { width: 100%; height: 100%; overflow: visible; }
 .pet-emoji-wrap.com-sprite.acao-comer .pet-sprite,
 .pet-emoji-wrap.com-sprite.acao-brincar .pet-sprite { animation: pet-sprite-bounce 0.45s ease; }
 .pet-emoji-wrap.com-sprite.acao-dormir .pet-sprite { filter: brightness(0.72) saturate(0.7) drop-shadow(0 8px 16px rgba(0,0,0,0.45)); }
@@ -627,8 +643,10 @@
 /* Sleep pose - slow, almost stopped (mood-dormindo + tema calmo) */
 .pet-emoji-wrap.sleeping .pet-sprite,
 .pet-emoji-wrap.sleeping .pet-emoji-img,
-.pet-emoji-wrap.sleeping #petSvgWrap { animation: petSleep 4s ease-in-out infinite !important; transform-origin: 50% 85%; }
-@keyframes petSleep { 0%,100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.98) rotate(-1deg); opacity: 0.85; } }
+.pet-emoji-wrap.sleeping #petSvgWrap,
+.pet-emoji-wrap.acao-dormir .pet-sprite,
+.pet-emoji-wrap.acao-dormir #petSvgWrap { animation: petSleep 4s ease-in-out infinite !important; transform-origin: 50% 85%; }
+@keyframes petSleep { 0%,100% { transform: rotate(72deg) translate(10%, 14%) scale(0.96); opacity: 0.92; } 50% { transform: rotate(68deg) translate(10%, 16%) scale(0.94); opacity: 0.85; } }
 
 /* Zzz floating above sleeping pet */
 .pet-emoji-wrap .zzz-float { animation: zzzFloat 2.4s ease-in-out infinite; }
@@ -641,6 +659,8 @@ html.reduce-motion .pet-emoji-wrap.moving #petSvgWrap,
 html.reduce-motion .pet-emoji-wrap.sleeping .pet-sprite,
 html.reduce-motion .pet-emoji-wrap.sleeping .pet-emoji-img,
 html.reduce-motion .pet-emoji-wrap.sleeping #petSvgWrap,
+html.reduce-motion .pet-emoji-wrap.acao-dormir .pet-sprite,
+html.reduce-motion .pet-emoji-wrap.acao-dormir #petSvgWrap,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-sprite,
 html.reduce-motion .pet-emoji-wrap.bounce .pet-emoji-img,
 html.reduce-motion .pet-emoji-wrap.bounce #petSvgWrap,
@@ -661,6 +681,8 @@ html.reduce-motion .pet-emoji-wrap.com-sprite.acao-carinho .pet-sprite { animati
   .pet-emoji-wrap.sleeping .pet-sprite,
   .pet-emoji-wrap.sleeping .pet-emoji-img,
   .pet-emoji-wrap.sleeping #petSvgWrap,
+  .pet-emoji-wrap.acao-dormir .pet-sprite,
+  .pet-emoji-wrap.acao-dormir #petSvgWrap,
   .pet-emoji-wrap.bounce .pet-sprite,
   .pet-emoji-wrap.bounce .pet-emoji-img,
   .pet-emoji-wrap.bounce #petSvgWrap { animation: none !important; }
@@ -696,7 +718,7 @@ html.reduce-motion .pet-emoji-wrap.com-sprite.acao-carinho .pet-sprite { animati
 @keyframes imgEat { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(7deg) translateY(5px) scale(1.02); } }
 @keyframes imgShake { 0%, 100% { transform: rotate(-4deg) translateX(-3px); } 50% { transform: rotate(4deg) translateX(3px); } }
 @keyframes imgTremble { 0%, 100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(-2px) rotate(-1.5deg); } 75% { transform: translateX(2px) rotate(1.5deg); } }
-@keyframes imgSleepTilt { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(0.99); } 50% { transform: rotate(8deg) translateY(6px) scale(0.975); } }
+@keyframes imgSleepTilt { 0%, 100% { transform: rotate(72deg) translate(10%, 14%) scale(0.96); } 50% { transform: rotate(68deg) translate(10%, 16%) scale(0.94); } }
 @keyframes imgWiggle { 0%, 100% { transform: rotate(-3deg) scale(1.02); } 50% { transform: rotate(3deg) scale(1.05) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .pet-emoji-wrap.com-imagem.acao-comer .pet-emoji-img,

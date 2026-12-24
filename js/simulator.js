@@ -128,12 +128,13 @@ class Simulator {
     this.salvar();
   }
 
-  acao(tipo) {
+  acao(tipo, opcoes = {}) {
     if (!this.pet.vivo) {
       this.log(typeof t==='function'?t('msg.dead'):'O pet não está mais vivo. Use "Novo pet" para recomeçar.');
       return;
     }
     if (!this.ativo) return;
+    const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
     const metodos = {
       comer: 'alimentar',
       brincar: 'brincar',
@@ -145,7 +146,7 @@ class Simulator {
     const m = metodos[tipo];
     if (!m || typeof this.pet[m] !== 'function') return;
 
-    const resultado = this.pet[m]();
+    const resultado = this.pet[m](opts);
     if (!resultado.ok) {
       this.log(resultado.msg);
       if (typeof ui !== 'undefined' && ui.mostrarNotificacao) ui.mostrarNotificacao(resultado.msg, 'erro');
@@ -162,7 +163,7 @@ class Simulator {
       }
       if (resultado.niveis > 0) this.avisarNivel();
       if (typeof AudioSys!=='undefined') { AudioSys.sfx(({comer:'feed',brincar:'play',dormir:'sleep',limpar:'clean',carinho:'pet',remedio:'med'})[tipo]||'click'); if(fala) AudioSys.speak(fala, this.especieId); }
-      if (typeof app!=='undefined' && app.onPetAction) app.onPetAction(m, tipo);
+      if (typeof app!=='undefined' && app.onPetAction) app.onPetAction(m, tipo, opts);
     }
     this.render();
     this.salvar();
@@ -301,6 +302,8 @@ class Simulator {
     const spriteEmotion = (vivo && this._acaoEmocao) ? this._acaoEmocao : baseEmotion;
     const especie = getEspecie(this.especieId);
     const cor = especie.cor;
+    const acc = (typeof gameState !== 'undefined' && gameState && gameState.equipped) ? gameState.equipped : {};
+    if (typeof PetView !== 'undefined' && PetView.renderAccessoriesOverlay) PetView.renderAccessoriesOverlay(acc, this.especieId);
 
     const emojiEl = document.getElementById('petEmoji');
     const customImg = document.getElementById('petCustomImg');
@@ -330,7 +333,6 @@ class Simulator {
         emojiEl.className = 'pet-emoji pet-emoji-wrap' + (vivo ? '' : ' morto') + (keep.length ? ' ' + keep.join(' ') : '');
         if (typeof PetView !== 'undefined' && svgWrap) {
           if (!svgWrap.dataset.mounted) { PetView.mount(svgWrap); svgWrap.dataset.mounted = '1'; }
-          const acc = (typeof gameState !== 'undefined' && gameState.equipped) ? gameState.equipped : {};
           PetView.render({ especieId: this.especieId, emotion: spriteEmotion, action: this._acaoAtual || null, phase: (this.pet.getFase?this.pet.getFase():'Bebê'), accessories: acc, customImage: false, sleeping: this._dormindoVisual || false });
         } else {
           if (svgWrap) svgWrap.style.display = 'none';
@@ -350,6 +352,7 @@ class Simulator {
       screen.classList.toggle('mood-sad', vivo && (this.pet.felicidade < 30 || this.pet.getHumor()==='triste'));
       screen.classList.toggle('mood-critical', vivo && (this.pet.saude < 30 || this.pet.fome > 85));
     }
+    if (emojiEl) emojiEl.classList.toggle('sleeping', !!this._dormindoVisual && vivo);
     let mood = 'neutro';
     if (!vivo) mood = 'morto';
     else if (this._dormindoVisual) mood = 'dormindo';
@@ -363,7 +366,9 @@ class Simulator {
     const tr = (k, vars) => (typeof t === 'function' ? t(k, vars) : k);
     const moodText = document.getElementById('stageMoodText');
     if (moodText) {
-      const moodLabel = (!vivo || !mood || mood === 'neutro') ? '' : tr('sim.mood.' + mood);
+      const tapHint = document.getElementById('petTapHint');
+      const tapHintVisible = !!(tapHint && !tapHint.hidden);
+      const moodLabel = (tapHintVisible || !vivo || !mood || mood === 'neutro') ? '' : tr('sim.mood.' + mood);
       if (moodText.textContent !== moodLabel) moodText.textContent = moodLabel;
     }
 

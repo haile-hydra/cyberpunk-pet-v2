@@ -496,6 +496,8 @@ a { color: var(--cyan); }
 .inv-item .icon { font-size: 1.4rem; }
 .inv-item .name { font-size: 0.72rem; color: #fff; }
 .inv-item .count { font-size: 0.68rem; color: var(--yellow); }
+.inv-item.equipped { border-color: rgba(46,230,168,0.65); box-shadow: 0 0 0 1px rgba(46,230,168,0.18) inset; }
+.inv-item.equipped .count { color: var(--green); }
 .inv-item button { min-height: 48px; width: 100%; padding: 6px 10px; font-size: 0.7rem; border-radius: 10px; margin-top: 4px; }
 
 .quest-list { display: flex; flex-direction: column; gap: 10px; }
