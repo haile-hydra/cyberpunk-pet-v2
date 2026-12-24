@@ -675,6 +675,24 @@ const app = {
     const prompt = montarPromptPet(descricao, estilo, cor);
     const seed = Math.floor(Math.random() * 1000000000);
 
+    // Bug 14: consentimento antes da geração
+    const canNano = typeof LLM !== 'undefined' && LLM.config && LLM.config.key && (LLM.config.provider === 'gemini');
+    let consentimentoOk = false;
+    if (canNano) {
+      consentimentoOk = await this.confirmar(
+        typeof t === 'function' ? t('menu.privacy') : 'Privacidade',
+        typeof t==='function'?t('msg.consentGemini'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao Google (Gemini/Nano Banana), usando a tua chave. Não incluas dados pessoais na descrição. Continuar?',
+        typeof t=== 'function' ? t('common.continue') : 'Continuar'
+      );
+    } else {
+      consentimentoOk = await this.confirmar(
+        typeof t === 'function' ? t('menu.privacy') : 'Privacidade',
+        typeof t==='function'?t('msg.consentPollinations'):'Privacidade: para gerar a imagem, a descrição que escreveu será enviada ao serviço externo Pollinations (image.pollinations.ai). Não inclua dados pessoais na descrição. Continuar?',
+        typeof t=== 'function' ? t('common.continue') : 'Continuar'
+      );
+    }
+    if (!consentimentoOk) return;
+
     this._gerandoPet = true;
     this._petGerado = null;
     if (actions) actions.hidden = true;
