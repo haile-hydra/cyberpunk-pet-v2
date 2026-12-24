@@ -1043,10 +1043,19 @@ const app = {
     }
   },
 
+  /* Trava contra clique duplo no Remédio: dois cliques rápidos aplicavam duas doses. */
+  executarRemedio() {
+    const agora = Date.now();
+    if (this._ultimoRemedioEm && agora - this._ultimoRemedioEm < 600) return;
+    this._ultimoRemedioEm = agora;
+    if (window.sim) window.sim.acao('remedio');
+  },
+
   /* ---------- Simulador (botões e chat do pet) ---------- */
   setupSimulador() {
     document.querySelectorAll('.pet-btn[data-acao], .dock-btn[data-acao], #btnRemedio[data-acao]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.acao === 'remedio') { this.executarRemedio(); return; }
         if (window.sim) window.sim.acao(btn.dataset.acao);
       });
     });
@@ -1496,8 +1505,7 @@ const app = {
     bind('btnOpenQuests', ()=>this.openQuests());
     bind('btnOpenChat', ()=>this.openChat());
     bind('btnOpenStatusQuick', ()=>this.openStatus());
-    bind('btnRemedio', ()=>{ if(window.sim) window.sim.acao('remedio'); });
-    bind('menuRemedio', ()=>{ this.closeMenu(); if(window.sim) window.sim.acao('remedio'); });
+    bind('menuRemedio', ()=>{ this.closeMenu(); this.executarRemedio(); });
 
     // menu actions
     bind('menuOpenShop', ()=>{ this.closeMenu(); this.openShop(); });
