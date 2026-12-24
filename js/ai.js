@@ -536,7 +536,7 @@ class MentePet {
     if (!tnorm) return this.construirResposta(pet, en ? "Say something! I'm listening. 👂" : es ? "¡Di algo! Te estoy escuchando. 👂" : "Magsabi ka ng kahit ano! Nakikinig ako. 👂", '💬');
 
     // name
-    const mNome = tnorm.match(/(?:my name is|i am|call me|me llamo|mi nombre es|puedes llamarme)\s+([a-z]{2,20})/);
+    const mNome = tnorm.match(/(?:my name is|call me|me llamo|mi nombre es|puedes llamarme)\s+([a-z]{2,20})/);
     if (mNome) return this.definirNome(mNome[1], pet);
     if (!this.nomeDono && this.pediuNome) {
       const bloqueadas = new Set(['hi','hello','hey','hola','ola','oi','yo','sup','hey','buenas','adios','bye','thanks','gracias','obrigado','obrigada']);
