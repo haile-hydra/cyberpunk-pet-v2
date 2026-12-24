@@ -184,10 +184,25 @@ function getEspecie(id) {
   return {
     ...base,
     nome: (nome && nome !== 'species.' + key + '.name') ? nome : base.nome,
-    nomePet: (nome && nome !== 'species.' + key + '.name') ? nome : base.nomePet || base.nome,
     desc: (desc && desc !== 'species.' + key + '.desc') ? desc : base.desc,
     personalidade: (personalidade && personalidade !== 'species.' + key + '.personality') ? personalidade : base.personalidade
   };
+}
+
+// Nomes de exibição da espécie em qualquer idioma (para migrar saves antigos
+// em que o nome da espécie foi gravado por engano como nome do pet).
+function nomesExibicaoEspecie(id) {
+  const base = ESPECIES[id];
+  if (!base || base.custom) return [];
+  const nomes = [base.nome];
+  if (typeof I18N !== 'undefined' && I18N && I18N.dict) {
+    Object.keys(I18N.dict).forEach(lang => {
+      const dict = I18N.dict[lang];
+      const nome = dict && dict['species.' + id + '.name'];
+      if (typeof nome === 'string') nomes.push(nome);
+    });
+  }
+  return nomes.filter(n => typeof n === 'string' && n.trim()).map(n => n.trim().toLowerCase());
 }
 
 function getTracos(id) {
@@ -458,6 +473,13 @@ class Pet {
       nome: typeof obj.nome === 'string' && obj.nome.trim() ? obj.nome.trim().slice(0, 20) : 'Cyber',
       especie: obj.especie
     });
+    // Migração: versões anteriores gravavam o nome de exibição da espécie como
+    // nome do pet (ex.: "Alien Grey"/"Alien Gris" em vez de "Lumi"). Só troca
+    // quando o nome salvo é exatamente um nome de exibição da própria espécie.
+    const baseEsp = ESPECIES[pet.especie];
+    if (baseEsp && !baseEsp.custom && nomesExibicaoEspecie(pet.especie).includes(pet.nome.toLowerCase())) {
+      pet.nome = baseEsp.nomePet || baseEsp.nome || 'Cyber';
+    }
     ['fome', 'felicidade', 'energia', 'saude', 'higiene', 'vinculo'].forEach(k => {
       if (Number.isFinite(obj[k])) pet[k] = limitar(obj[k]);
     });
