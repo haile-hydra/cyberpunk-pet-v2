@@ -295,7 +295,7 @@ a { color: var(--cyan); }
   padding: 0; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 .modal {
-  width: min(760px, 100%); max-height: 90dvh; overflow: auto;
+  width: min(760px, 100%); max-height: 90dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
   background: #0c1120; color: var(--text);
   border: 1px solid rgba(255,255,255,0.14);
   border-radius: 22px 22px 0 0;
@@ -403,10 +403,19 @@ a { color: var(--cyan); }
 .btn:disabled { opacity: 0.45; }
 
 /* ---------- Páginas (home, código, ajuda) ---------- */
-.page-section { padding: 0 0 24px; }
+/* Páginas roláveis: contêiner próprio de scroll (mobile) */
+.page-section.active {
+  height: calc(100dvh - var(--topbar-h) - var(--nav-h) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 0 24px;
+}
 .page-head {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-  background: rgba(0,0,0,0.25); border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: rgba(5,5,16,0.96); border-bottom: 1px solid rgba(255,255,255,0.08);
+  position: sticky; top: 0; z-index: 5;
 }
 .page-head h2 { font-size: 0.88rem; font-weight: 800; color: #fff; line-height: 1.25; }
 .back-btn { font-size: 1.4rem; color: var(--cyan); }
