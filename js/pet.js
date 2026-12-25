@@ -155,17 +155,35 @@ const EMOJI_PET_CUSTOM = {
  * A definição completa fica no localStorage; aqui montamos o objeto usado
  * pelo simulador, pela grade de espécies e pela mente do pet.
  */
+function sanitizarTracos(t) {
+  const out = { ...TRACOS_PADRAO };
+  if (t && typeof t === 'object') Object.keys(out).forEach(k => {
+    if (Number.isFinite(t[k])) out[k] = Math.max(0, Math.min(3, t[k]));
+  });
+  return out;
+}
+function sanitizarEmoji(e) {
+  const out = { ...EMOJI_PET_CUSTOM };
+  if (e && typeof e === 'object') Object.keys(out).forEach(k => {
+    if (Array.isArray(e[k])) {
+      const lista = e[k].filter(x => typeof x === 'string' && x.length <= 16).slice(0, 8);
+      if (lista.length) out[k] = lista;
+    }
+  });
+  return out;
+}
+
 function registrarEspecieCustom(esp) {
   if (!esp || typeof esp.id !== 'string' || !esp.id.startsWith('custom_')) return false;
   ESPECIES[esp.id] = {
     nome: String(esp.nome || 'Pet Custom').slice(0, 24),
     nomePet: String(esp.nomePet || esp.nome || 'Cyber').slice(0, 24),
-    cor: typeof esp.cor === 'string' ? esp.cor : '#ff00ff',
-    corSec: typeof esp.corSec === 'string' ? esp.corSec : '#00f3ff',
+    cor: (typeof esp.cor === 'string' && /^#[0-9a-f]{6}$/i.test(esp.cor)) ? esp.cor : '#ff00ff',
+    corSec: (typeof esp.corSec === 'string' && /^#[0-9a-f]{6}$/i.test(esp.corSec)) ? esp.corSec : '#00f3ff',
     desc: String(esp.desc || 'Pet personalizado criado por você.').slice(0, 180),
     personalidade: String(esp.personalidade || 'personalizado, único e cheio de estilo').slice(0, 120),
-    tracos: { ...TRACOS_PADRAO, ...(esp.tracos || {}) },
-    emoji: { ...EMOJI_PET_CUSTOM, ...(esp.emoji || {}) },
+    tracos: sanitizarTracos(esp.tracos),
+    emoji: sanitizarEmoji(esp.emoji),
     imagem: typeof esp.imagem === 'string' ? esp.imagem : null,
     fundoRemovido: !!esp.fundoRemovido,
     custom: true

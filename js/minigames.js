@@ -80,6 +80,7 @@ const MiniGames = {
     function end(win) {
       if (ended) return;
       ended = true; running = false; clearInterval(timer); cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
       draw();
       ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, 600, 320);
       ctx.fillStyle = win ? '#0aff0a' : '#ff3355'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';

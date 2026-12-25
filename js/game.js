@@ -49,20 +49,37 @@ function yesterdayKey() {
 class GameState {
   constructor(raw) {
     const d = raw && typeof raw === 'object' ? raw : {};
-    this.coins = Number.isFinite(d.coins) ? Math.max(0, Math.floor(d.coins)) : 30;
-    this.inventory = (d.inventory && typeof d.inventory === 'object') ? { ...d.inventory } : { food_basic: 2, soap: 1 };
-    this.owned = Array.isArray(d.owned) ? d.owned.filter(x => SHOP_ITEMS[x]) : [];
-    this.equipped = { head: null, body: null, aura: null, room: [] , ...(d.equipped || {}) };
-    if (!Array.isArray(this.equipped.room)) this.equipped.room = [];
-    this.stats = { totalActions:0, gamesPlayed:0, minigameScore:0, ...(d.stats||{}) };
-    this.streak = { lastDay:null, count:0, ...(d.streak||{}) };
+    const num = (v, max) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
+    this.coins = Number.isFinite(d.coins) ? num(d.coins, 999999999) : 30;
+    this.inventory = {};
+    if (d.inventory && typeof d.inventory === 'object' && !Array.isArray(d.inventory)) {
+      Object.keys(d.inventory).forEach(id => {
+        const q = num(d.inventory[id], 9999);
+        if (SHOP_ITEMS[id] && q > 0) this.inventory[id] = q;
+      });
+    } else this.inventory = { food_basic: 2, soap: 1 };
+    this.owned = Array.isArray(d.owned) ? [...new Set(d.owned.filter(x => Object.prototype.hasOwnProperty.call(SHOP_ITEMS, x)))] : [];
+    const eq = (d.equipped && typeof d.equipped === 'object' && !Array.isArray(d.equipped)) ? d.equipped : {};
+    const slotOk = (slot, id) => (SHOP_ITEMS[id] && SHOP_ITEMS[id].slot === slot) ? id : null;
+    this.equipped = {
+      head: slotOk('head', eq.head), body: slotOk('body', eq.body), aura: slotOk('aura', eq.aura),
+      room: Array.isArray(eq.room) ? [...new Set(eq.room.filter(id => SHOP_ITEMS[id] && SHOP_ITEMS[id].kind === 'room'))] : []
+    };
+    const st = (d.stats && typeof d.stats === 'object') ? d.stats : {};
+    this.stats = { totalActions: num(st.totalActions, 1e9), gamesPlayed: num(st.gamesPlayed, 1e9), minigameScore: num(st.minigameScore, 1e9) };
+    const sk = (d.streak && typeof d.streak === 'object') ? d.streak : {};
+    this.streak = {
+      lastDay: (typeof sk.lastDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sk.lastDay)) ? sk.lastDay : null,
+      count: num(sk.count, 100000)
+    };
     const tk = todayKey();
     this.tapRewards = { day: tk, count: 0, lastAt: 0 };
     if (d.tapRewards && typeof d.tapRewards === 'object' && d.tapRewards.day === tk) {
       this.tapRewards.count = Math.min(TAP_REWARD_CONFIG.dailyCap, Math.max(0, Math.floor(Number(d.tapRewards.count) || 0)));
       this.tapRewards.lastAt = Number(d.tapRewards.lastAt) || 0;
     }
-    this.achievements = Array.isArray(d.achievements) ? d.achievements : [];
+    this.achievements = Array.isArray(d.achievements)
+      ? [...new Set(d.achievements.filter(x => typeof x === 'string' && x.length <= 64))].slice(0, 100) : [];
     this.settings = {
       sound: true, tts: false, volume: 0.5, motion: true, contrast: false, mic: false,
       simpleMode: true, fontScale: 125, calmTheme: true,
@@ -75,9 +92,26 @@ class GameState {
     this.settings.contrast = !!this.settings.contrast;
     this.settings.sound = this.settings.sound !== false;
     this.settings.tts = !!this.settings.tts;
+    this.settings.mic = !!this.settings.mic;
+    this.settings.volume = Number.isFinite(this.settings.volume) ? Math.max(0, Math.min(1, this.settings.volume)) : 0.5;
     if (![100, 125, 150].includes(Number(this.settings.fontScale))) this.settings.fontScale = 125;
     this.settings.fontScale = Number(this.settings.fontScale);
-    this.daily = (d.daily && typeof d.daily === 'object') ? d.daily : null;
+    this.daily = null;
+    if (d.daily && typeof d.daily === 'object' && typeof d.daily.date === 'string'
+        && /^\d{4}-\d{2}-\d{2}$/.test(d.daily.date) && Array.isArray(d.daily.quests)) {
+      const seen = new Set();
+      const quests = d.daily.quests
+        .filter(q => {
+          if (!q || typeof q !== 'object' || seen.has(q.id) || !DAILY_QUESTS.some(tpl => tpl.id === q.id)) return false;
+          seen.add(q.id); return true;
+        })
+        .map(q => {
+          const tpl = DAILY_QUESTS.find(x => x.id === q.id);
+          const progress = Math.min(tpl.target, Math.max(0, Math.floor(Number(q.progress) || 0)));
+          return { ...tpl, progress, done: progress >= tpl.target, claimed: !!q.claimed };
+        });
+      if (quests.length) this.daily = { date: d.daily.date, claimed: !!d.daily.claimed, quests };
+    }
     this._listeners = [];
     this.ensureDaily();
     this.checkStreak();
@@ -291,7 +325,10 @@ class GameState {
       data.game.daily.quests = data.game.daily.quests.filter(isObj);
     }
     if (Array.isArray(data.customPets)) {
-      data.customPets = data.customPets.filter(e => isObj(e) && typeof e.id === 'string' && e.id.startsWith('custom_') && typeof e.imagem === 'string' && e.imagem);
+      data.customPets = data.customPets.filter(e => isObj(e) && typeof e.id === 'string'
+        && /^custom_[a-z0-9_-]{1,64}$/i.test(e.id)
+        && typeof e.imagem === 'string' && e.imagem.length <= 2000000
+        && (e.imagem.startsWith('data:image/') || e.imagem.startsWith('https://'))).slice(-12); // 12 = CUSTOM_MAX
     }
     if (data.game) {
       const g = new GameState(data.game);
@@ -300,7 +337,15 @@ class GameState {
       this._listeners = listeners;
     }
     if (data.pet && typeof app!=='undefined') {
-      app.dados = { ...app.dados, ...data.pet };
+      const pd = data.pet;
+      const limpo = { ...app.dados };
+      if (typeof pd.especieSelecionada === 'string') limpo.especieSelecionada = pd.especieSelecionada;
+      if (typeof pd.codigo === 'string') limpo.codigo = pd.codigo.slice(0, 100000);
+      else if (pd.codigo === null) limpo.codigo = null;
+      if (isObj(pd.pet) || pd.pet === null) limpo.pet = pd.pet;
+      if (isObj(pd.mente) || pd.mente === null) limpo.mente = pd.mente;
+      if (Number.isFinite(pd.salvoEm)) limpo.salvoEm = pd.salvoEm;
+      app.dados = limpo;
       app.persistir();
     }
     if (Array.isArray(data.customPets) && typeof app!=='undefined') {

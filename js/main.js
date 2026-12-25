@@ -368,7 +368,8 @@ const app = {
         else resolve(false);
         return;
       }
-      if (this._confirmResolve) { const prev = this._confirmResolve; this._confirmResolve = null; prev(false); }
+      // prev(false) limpa os listeners antigos e resolve a promessa; anular antes fazia done() desistir e vazar o keydown.
+      if (this._confirmResolve) { const prev = this._confirmResolve; prev(false); }
       this._confirmReturnFocus = document.activeElement;
       titleEl.textContent = titulo || (typeof t === 'function' ? t('common.confirm') : 'Confirmar');
       msgEl.textContent = mensagem || '';
@@ -1796,10 +1797,8 @@ const app = {
     const body = document.getElementById('modalBody');
     const tEl = document.getElementById('modalTitle');
     if (!overlay || !body) return;
-    if (overlay.hidden) {
-      this._modalReturnFocus = document.activeElement;
-      if (typeof MiniGames !== 'undefined') MiniGames.stop();
-    }
+    if (overlay.hidden) this._modalReturnFocus = document.activeElement;
+    if (typeof MiniGames !== 'undefined') MiniGames.stop();
     if (typeof ui !== 'undefined' && ui.limparNotificacao) ui.limparNotificacao();
     if (tEl) tEl.textContent = title;
     body.innerHTML = '';
