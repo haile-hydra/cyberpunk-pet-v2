@@ -1,4 +1,4 @@
-const CACHE = 'cyberpunk-pet-v2-20';
+const CACHE = 'cyberpunk-pet-v2-21';
 const ASSETS = [
   './index.html',
   './css/style.css',

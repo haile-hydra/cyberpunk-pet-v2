@@ -665,3 +665,19 @@ html.high-contrast .pet-speech, html.high-contrast .notificacao { background: #0
   .urgent-needs { max-width: 720px; margin: 0 auto; width: 100%; }
   .room-indicator { max-width: 720px; margin: 0 auto; width: 100%; }
 }
+/* ---------- Scroll robusto das páginas (25/12/2026) ----------
+   O contêiner interno com altura fixa não rolava no telemóvel/iframe
+   do itch.io. Páginas internas rolam com o documento: gesto natural,
+   topbar sticky, nav fixa e respiro no fim para a Lumi aparecer. */
+html, body { overflow-y: auto; }
+.page-section.active {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+  touch-action: auto;
+  padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom, 0px));
+}
+.page-section .page-body,
+.page-section #especieGrid,
+.page-section .especie-card { touch-action: pan-y; }
