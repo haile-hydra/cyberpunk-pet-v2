@@ -13,7 +13,7 @@ Lumi é a espécie Alien Grey: curiosa, gentil e calma, com jeitinho de alieníg
 ## Rodar localmente
 
 ```bash
-cd cyberpunk-pet
+cd cyberpunk-pet-v2
 python3 -m http.server 8000
 # acesse http://localhost:8000
 ```
