@@ -1,12 +1,21 @@
 # Cyberpunk Pet 🐾
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-jogar_agora-00c2a8?style=for-the-badge)](https://haile-hydra.github.io/cyberpunk-pet-v2/)
+[![PWA instalável](https://img.shields.io/badge/PWA-instal%C3%A1vel-5a4fcf?style=for-the-badge)](manifest.webmanifest)
+[![Acessibilidade](https://img.shields.io/badge/Acessibilidade-modo_simples-2e7d32?style=for-the-badge)](#o-que-tem-na-v2)
+[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-yellow?style=for-the-badge)](LICENSE)
+
 Bichinho virtual cyberpunk para cuidar, brincar e conversar — HTML, CSS e JavaScript puro, sem build. Funciona como PWA estático (GitHub Pages).
 
-[**Jogue ao vivo**](https://haile-hydra.github.io/cyberpunk-pet-v2/)
+[**Jogue ao vivo**](https://haile-hydra.github.io/cyberpunk-pet-v2/) · [itch.io](https://haile-hydra.itch.io/cyberpunk-pet-v2) · [Histórico de versões](CHANGELOG.md)
+
+<p align="center">
+  <img src="docs/screenshots/lumi.png" alt="Captura real do Cyberpunk Pet v2: a Lumi, alienígena cinzento bebé, no quarto cyberpunk, com botões grandes de Alimentar, Brincar, Dormir, Banho e Conversar" width="720">
+</p>
+
+<p align="center"><em>Captura real do jogo (modo simples): a Lumi no quarto, com Saciedade, Felicidade e Energia e ações grandes, fáceis de tocar.</em></p>
 
 ## Lumi 👽
-
-![Lumi, a espécie Alien Grey do Cyberpunk Pet v2, no simulador](docs/screenshots/lumi.png)
 
 Lumi é a espécie Alien Grey: curiosa, gentil e calma, com jeitinho de alienígena cinzento fofinho.
 
@@ -40,6 +49,7 @@ docs/screenshots/  # capturas para o README (Lumi)
 docs/google-play/  # roteiro + ficha de loja (preparação)
 privacidade.html   # política de privacidade (4 idiomas)
 sw.js / manifest.webmanifest
+CHANGELOG.md       # histórico de versões (cache v2-19 em diante)
 ```
 
 ## Notas
