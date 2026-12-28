@@ -81,6 +81,7 @@ const MiniGames = {
       if (ended) return;
       ended = true; running = false; clearInterval(timer); cancelAnimationFrame(raf);
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+      document.removeEventListener('visibilitychange', onHide);
       draw();
       ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, 600, 320);
       ctx.fillStyle = win ? '#0aff0a' : '#ff3355'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
@@ -145,6 +146,9 @@ const MiniGames = {
       if (e.key === 'ArrowRight') right = false;
     };
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    // Pausa quando a app vai para segundo plano: o relógio não pode continuar sozinho.
+    const onHide = () => { if (document.hidden && running) { left = right = false; setPaused(true); } };
+    document.addEventListener('visibilitychange', onHide);
     const btnL = wrap.querySelector('#mgLeft'), btnR = wrap.querySelector('#mgRight');
     const bindHold = (btn, setter) => {
       const down = (e) => { e.preventDefault(); setter(true); };
@@ -177,6 +181,7 @@ const MiniGames = {
       stop() {
         running = false; clearInterval(timer); cancelAnimationFrame(raf);
         window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+        document.removeEventListener('visibilitychange', onHide);
       }
     };
   },

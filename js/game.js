@@ -120,7 +120,11 @@ class GameState {
   static load() {
     try {
       const raw = localStorage.getItem(GAME_KEY);
-      if (raw) return new GameState(JSON.parse(raw));
+      if (raw) {
+        const g = new GameState(JSON.parse(raw));
+        g.save(); // fixa missões e bónus do dia (recarregar não os sorteia de novo)
+        return g;
+      }
       // migrate from v1
       const v1 = localStorage.getItem('cp2:cyberpunkpet.v1');
       if (v1) {
@@ -131,6 +135,9 @@ class GameState {
         g.save();
         return g;
       }
+      const novo = new GameState({});
+      novo.save();
+      return novo;
     } catch (e) {}
     return new GameState({});
   }
