@@ -1,4 +1,4 @@
-const CACHE = 'cyberpunk-pet-v2-22';
+const CACHE = 'cyberpunk-pet-v2-23';
 const ASSETS = [
   './index.html',
   './css/style.css',
@@ -26,6 +26,9 @@ const ASSETS = [
   './assets/images/fundos/quarto.webp',
   './assets/images/icon-192.png',
   './assets/images/icon-512.png',
+  './assets/images/icon-maskable-192.png',
+  './assets/images/icon-maskable-512.png',
+  './assets/images/apple-touch-icon.png',
   './assets/images/logo-pet.webp',
   './assets/images/icons/alimentar.webp',
   './assets/images/icons/banho.webp',
